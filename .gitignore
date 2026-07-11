@@ -1,0 +1,47 @@
+# ── Root-level env / secrets ────────────────────────────────────────────
+.env
+.env.*.local
+
+# ── Backend (Python/Django) ─────────────────────────────────────────────
+backend/__pycache__/
+backend/**/__pycache__/
+backend/*.py[cod]
+backend/*.egg-info/
+backend/.venv/
+backend/venv/
+backend/*.log
+backend/local_settings.py
+backend/staticfiles/
+backend/media_storage/
+backend/keys/jwt_private.pem
+backend/keys/jwt_public.pem
+backend/.env
+backend/.env.local
+backend/.env.*.local
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+backend/.tox/
+
+# ── Frontend (Node/Next.js) ──────────────────────────────────────────────
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/coverage/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/*.tsbuildinfo
+frontend/.vercel
+
+# ── Docker ────────────────────────────────────────────────────────────────
+docker/volumes/
+
+# ── IDEs / OS ─────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

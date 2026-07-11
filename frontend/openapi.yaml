@@ -1,0 +1,2754 @@
+openapi: 3.0.3
+info:
+  title: Samvad API
+  description: Real-Time Messaging Platform REST API. This is the binding contract between frontend and backend implementations
+    — field names, types, and structures here are authoritative and must not be altered by either side without updating this
+    document first.
+  version: 1.0.0
+servers:
+- url: https://api.samvad.example.com/api/v1
+  description: Production
+- url: https://staging-api.samvad.example.com/api/v1
+  description: Staging
+- url: http://localhost:8000/api/v1
+  description: Local development
+security:
+- BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CursorParam:
+      name: cursor
+      in: query
+      schema:
+        type: string
+        nullable: true
+      description: Opaque pagination cursor from previous response's next_cursor field.
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 50
+        minimum: 1
+        maximum: 100
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          - request_id
+          properties:
+            code:
+              type: string
+              example: ERR-AUTH-002
+            message:
+              type: string
+              example: Invalid OTP. 3 attempts remaining.
+            details:
+              type: object
+              nullable: true
+              additionalProperties: true
+            request_id:
+              type: string
+              format: uuid
+    ValidationErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: ERR-VALIDATION
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            request_id:
+              type: string
+              format: uuid
+    PaginatedMeta:
+      type: object
+      required:
+      - next_cursor
+      - has_more
+      - count
+      properties:
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+        count:
+          type: integer
+          description: Number of items in this page (not total).
+    RegisterRequest:
+      type: object
+      required:
+      - phone_number
+      - full_name
+      properties:
+        phone_number:
+          type: string
+          pattern: ^\+[1-9]\d{6,14}$
+          example: '+14155551234'
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Jane Doe
+    RegisterResponse:
+      type: object
+      required:
+      - request_id
+      - expires_in_seconds
+      - message
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          description: Pass this to /auth/verify-otp.
+        expires_in_seconds:
+          type: integer
+          example: 600
+        message:
+          type: string
+          example: OTP sent
+    LoginRequest:
+      type: object
+      required:
+      - phone_number
+      properties:
+        phone_number:
+          type: string
+          pattern: ^\+[1-9]\d{6,14}$
+    VerifyOtpRequest:
+      type: object
+      required:
+      - request_id
+      - otp
+      - device_info
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        otp:
+          type: string
+          pattern: ^\d{6}$
+        device_info:
+          $ref: '#/components/schemas/DeviceInfo'
+    DeviceInfo:
+      type: object
+      required:
+      - device_name
+      - device_type
+      properties:
+        device_name:
+          type: string
+          example: Chrome on Windows
+        device_type:
+          type: string
+          enum:
+          - web
+          - android
+          - ios
+        push_token:
+          type: string
+          nullable: true
+        push_platform:
+          type: string
+          enum:
+          - fcm
+          - apns
+          - web_push
+          nullable: true
+    AuthTokenResponse:
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - token_type
+      - user
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+          example: 900
+        token_type:
+          type: string
+          example: Bearer
+        user:
+          $ref: '#/components/schemas/UserProfile'
+      description: refresh_token is NOT in the body. It is set as an HttpOnly, Secure, SameSite=Strict cookie named 'samvad_refresh'.
+    RefreshTokenResponse:
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - token_type
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+        token_type:
+          type: string
+    DeviceSession:
+      type: object
+      required:
+      - id
+      - device_name
+      - device_type
+      - last_seen
+      - created_at
+      - is_current
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_name:
+          type: string
+        device_type:
+          type: string
+          enum:
+          - web
+          - android
+          - ios
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+        ip_country:
+          type: string
+          nullable: true
+          example: US
+    UserProfile:
+      type: object
+      required:
+      - id
+      - full_name
+      - phone_verified
+      - date_joined
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone_number:
+          type: string
+          description: Only present when viewing own profile (`/users/me`).
+        full_name:
+          type: string
+        username:
+          type: string
+          nullable: true
+        about:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+        avatar_thumb_url:
+          type: string
+          nullable: true
+        phone_verified:
+          type: boolean
+        date_joined:
+          type: string
+          format: date-time
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null if hidden by privacy settings or user is online.
+        is_online:
+          type: boolean
+          nullable: true
+          description: Null if hidden by privacy settings.
+        is_contact:
+          type: boolean
+          description: Only present on /users/{id}, not /users/me.
+        is_blocked_by_me:
+          type: boolean
+        has_blocked_me:
+          type: boolean
+          description: Always false to prevent enumeration; block status is never disclosed to the blocked party.
+    UpdateProfileRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        username:
+          type: string
+          pattern: ^[a-zA-Z0-9_]{3,50}$
+          nullable: true
+        about:
+          type: string
+          maxLength: 500
+    PrivacySettings:
+      type: object
+      required:
+      - last_seen_visibility
+      - profile_photo_visibility
+      - about_visibility
+      - read_receipts_enabled
+      - typing_indicators_enabled
+      - online_status_visible
+      - groups_add_permission
+      - message_from_strangers
+      properties:
+        last_seen_visibility:
+          type: string
+          enum:
+          - everyone
+          - contacts
+          - nobody
+        profile_photo_visibility:
+          type: string
+          enum:
+          - everyone
+          - contacts
+          - nobody
+        about_visibility:
+          type: string
+          enum:
+          - everyone
+          - contacts
+          - nobody
+        read_receipts_enabled:
+          type: boolean
+        typing_indicators_enabled:
+          type: boolean
+        online_status_visible:
+          type: boolean
+        groups_add_permission:
+          type: string
+          enum:
+          - everyone
+          - contacts
+          - nobody
+        message_from_strangers:
+          type: string
+          enum:
+          - allow
+          - block
+          - request
+    StorageUsage:
+      type: object
+      required:
+      - used_bytes
+      - quota_bytes
+      - percentage
+      properties:
+        used_bytes:
+          type: integer
+          format: int64
+        quota_bytes:
+          type: integer
+          format: int64
+        percentage:
+          type: number
+          format: float
+    Contact:
+      type: object
+      required:
+      - id
+      - user
+      - nickname
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Contact relationship ID (not the user's ID).
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        nickname:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    AddContactRequest:
+      type: object
+      required:
+      - user_id
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        nickname:
+          type: string
+          maxLength: 100
+          nullable: true
+    UpdateContactRequest:
+      type: object
+      properties:
+        nickname:
+          type: string
+          maxLength: 100
+          nullable: true
+    DiscoverRequest:
+      type: object
+      properties:
+        phone_number:
+          type: string
+          pattern: ^\+[1-9]\d{6,14}$
+        username:
+          type: string
+      description: Provide exactly one of phone_number or username.
+    DiscoverBulkRequest:
+      type: object
+      required:
+      - phone_numbers
+      properties:
+        phone_numbers:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            pattern: ^\+[1-9]\d{6,14}$
+    DiscoverBulkResponse:
+      type: object
+      required:
+      - matches
+      properties:
+        matches:
+          type: array
+          items:
+            type: object
+            properties:
+              phone_number:
+                type: string
+              user:
+                $ref: '#/components/schemas/UserProfile'
+    BlockRequest:
+      type: object
+      required:
+      - user_id
+      properties:
+        user_id:
+          type: string
+          format: uuid
+    ReportRequest:
+      type: object
+      required:
+      - content_type
+      - content_id
+      - reason
+      properties:
+        content_type:
+          type: string
+          enum:
+          - message
+          - profile
+          - group
+        content_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - spam
+          - harassment
+          - hate_speech
+          - nsfw
+          - misinformation
+          - other
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        also_block:
+          type: boolean
+          default: false
+    ConversationSummary:
+      type: object
+      required:
+      - id
+      - type
+      - display_name
+      - unread_count
+      - is_muted
+      - is_archived
+      - is_pinned
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - private
+          - group
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        avatar_thumb_url:
+          type: string
+          nullable: true
+        last_message:
+          $ref: '#/components/schemas/MessagePreview'
+        unread_count:
+          type: integer
+        is_muted:
+          type: boolean
+        muted_until:
+          type: string
+          format: date-time
+          nullable: true
+        is_archived:
+          type: boolean
+        is_pinned:
+          type: boolean
+        notification_level:
+          type: string
+          enum:
+          - all
+          - mentions
+          - none
+        disappearing_ttl_seconds:
+          type: integer
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+        other_user:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          nullable: true
+          description: Present only when type=private.
+        group:
+          $ref: '#/components/schemas/GroupSummary'
+    MessagePreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        preview_text:
+          type: string
+          description: Truncated text or label like '[Photo]', '[Voice message]'.
+        sender_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        delivery_status:
+          type: string
+          enum:
+          - pending
+          - sent
+          - delivered
+          - read
+          - failed
+          nullable: true
+          description: Only present if current user is the sender.
+    GroupSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        member_count:
+          type: integer
+        my_role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+    ConversationList:
+      type: object
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationSummary'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+    UpdateMembershipRequest:
+      type: object
+      properties:
+        is_muted:
+          type: boolean
+        mute_duration:
+          type: string
+          enum:
+          - 8h
+          - 1w
+          - 1y
+          - always
+          nullable: true
+        is_archived:
+          type: boolean
+        is_pinned:
+          type: boolean
+        notification_level:
+          type: string
+          enum:
+          - all
+          - mentions
+          - none
+    SetDisappearingRequest:
+      type: object
+      required:
+      - ttl_seconds
+      properties:
+        ttl_seconds:
+          type: integer
+          nullable: true
+          enum:
+          - null
+          - 86400
+          - 604800
+          - 2592000
+          - 7776000
+          description: null=off, 86400=24h, 604800=7d, 2592000=30d, 7776000=90d
+    MessageSender:
+      type: object
+      required:
+      - id
+      - full_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        avatar_thumb_url:
+          type: string
+          nullable: true
+    ReplyToPreview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sender_name:
+          type: string
+        content_preview:
+          type: string
+          description: First 80 chars, or '[Message deleted]' if original was deleted.
+        type:
+          type: string
+    Reaction:
+      type: object
+      required:
+      - emoji
+      - count
+      - user_reacted
+      properties:
+        emoji:
+          type: string
+        count:
+          type: integer
+        user_reacted:
+          type: boolean
+          description: Whether the requesting user has this reaction.
+    LinkPreview:
+      type: object
+      properties:
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        url:
+          type: string
+    LocationMeta:
+      type: object
+      required:
+      - latitude
+      - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        label:
+          type: string
+          maxLength: 100
+          nullable: true
+    Message:
+      type: object
+      required:
+      - id
+      - conversation_id
+      - sender
+      - type
+      - is_forwarded
+      - is_edited
+      - is_deleted
+      - lamport_clock
+      - created_at
+      - client_timestamp
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+        sender:
+          $ref: '#/components/schemas/MessageSender'
+        type:
+          type: string
+          enum:
+          - text
+          - image
+          - video
+          - audio
+          - voice
+          - document
+          - location
+          - contact_card
+          - sticker
+          - system
+        content:
+          type: string
+          nullable: true
+          description: Null if type is media-only or message was deleted for all.
+        metadata:
+          type: object
+          nullable: true
+          properties:
+            location:
+              $ref: '#/components/schemas/LocationMeta'
+            link_preview:
+              $ref: '#/components/schemas/LinkPreview'
+        media:
+          $ref: '#/components/schemas/MediaAttachment'
+        reply_to:
+          $ref: '#/components/schemas/ReplyToPreview'
+        is_forwarded:
+          type: boolean
+        reactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reaction'
+        delivery_status:
+          type: string
+          enum:
+          - pending
+          - sent
+          - delivered
+          - read
+          - failed
+          nullable: true
+          description: Aggregate status (group) or single-recipient status (private). Present only if requester is sender.
+        is_edited:
+          type: boolean
+        edited_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_deleted:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        lamport_clock:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        client_timestamp:
+          type: string
+          format: date-time
+    MessageList:
+      type: object
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          description: Ordered by lamport_clock descending; client should reverse for chronological display.
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+    SendMessageRequest:
+      type: object
+      required:
+      - type
+      - idempotency_key
+      - client_timestamp
+      properties:
+        type:
+          type: string
+          enum:
+          - text
+          - image
+          - video
+          - audio
+          - voice
+          - document
+          - location
+          - contact_card
+          - sticker
+        content:
+          type: string
+          maxLength: 4096
+          nullable: true
+          description: Required for type=text. Optional caption for media types.
+        idempotency_key:
+          type: string
+          format: uuid
+          description: Client-generated UUID v4. Server deduplicates on (conversation_id, idempotency_key).
+        client_timestamp:
+          type: string
+          format: date-time
+        reply_to_id:
+          type: string
+          format: uuid
+          nullable: true
+        media_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required for media types; obtained from POST /media/upload-url + /media/{id}/confirm flow.
+        location:
+          $ref: '#/components/schemas/LocationMeta'
+      example:
+        type: text
+        content: Hey, are we still on for tomorrow?
+        idempotency_key: 550e8400-e29b-41d4-a716-446655440000
+        client_timestamp: '2026-06-30T10:15:00Z'
+        reply_to_id: null
+        media_id: null
+    EditMessageRequest:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          maxLength: 4096
+    DeleteMessageRequest:
+      type: object
+      required:
+      - scope
+      properties:
+        scope:
+          type: string
+          enum:
+          - me
+          - all
+    ReactRequest:
+      type: object
+      required:
+      - emoji
+      properties:
+        emoji:
+          type: string
+          maxLength: 10
+    ForwardRequest:
+      type: object
+      required:
+      - target_conversation_ids
+      properties:
+        target_conversation_ids:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+    MarkReadRequest:
+      type: object
+      required:
+      - last_read_message_id
+      properties:
+        last_read_message_id:
+          type: string
+          format: uuid
+    GroupMember:
+      type: object
+      required:
+      - user
+      - role
+      - joined_at
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+        joined_at:
+          type: string
+          format: date-time
+    GroupSettings:
+      type: object
+      properties:
+        only_admins_can_send:
+          type: boolean
+        only_admins_can_edit_info:
+          type: boolean
+        disappearing_messages_ttl:
+          type: integer
+          nullable: true
+        approval_required_to_join:
+          type: boolean
+    GroupDetail:
+      type: object
+      required:
+      - conversation_id
+      - name
+      - member_count
+      - my_role
+      - created_at
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+        avatar_thumb_url:
+          type: string
+          nullable: true
+        member_count:
+          type: integer
+        my_role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+        settings:
+          $ref: '#/components/schemas/GroupSettings'
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    CreateGroupRequest:
+      type: object
+      required:
+      - name
+      - member_ids
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+          nullable: true
+        member_ids:
+          type: array
+          maxItems: 256
+          items:
+            type: string
+            format: uuid
+    UpdateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+          nullable: true
+    AddMembersRequest:
+      type: object
+      required:
+      - member_ids
+      properties:
+        member_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    ChangeRoleRequest:
+      type: object
+      required:
+      - role
+      properties:
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+    InviteLinkResponse:
+      type: object
+      properties:
+        invite_url:
+          type: string
+          example: https://samvad.example.com/join/a1b2c3...
+        token:
+          type: string
+        is_active:
+          type: boolean
+    GroupPreview:
+      type: object
+      properties:
+        name:
+          type: string
+        avatar_thumb_url:
+          type: string
+          nullable: true
+        member_count:
+          type: integer
+        requires_approval:
+          type: boolean
+    JoinRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        requested_at:
+          type: string
+          format: date-time
+    MediaAttachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cdn_url:
+          type: string
+          nullable: true
+          description: Null until processing_status = ready.
+        thumb_url:
+          type: string
+          nullable: true
+        file_name:
+          type: string
+        file_size:
+          type: integer
+          format: int64
+        mime_type:
+          type: string
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        duration_ms:
+          type: integer
+          nullable: true
+        waveform:
+          type: array
+          items:
+            type: number
+          nullable: true
+          description: 64 normalized amplitude samples; only for voice messages.
+        processing_status:
+          type: string
+          enum:
+          - pending
+          - processing
+          - ready
+          - failed
+    UploadUrlRequest:
+      type: object
+      required:
+      - file_name
+      - mime_type
+      - file_size
+      - conversation_id
+      properties:
+        file_name:
+          type: string
+        mime_type:
+          type: string
+        file_size:
+          type: integer
+          format: int64
+        conversation_id:
+          type: string
+          format: uuid
+    UploadUrlResponse:
+      type: object
+      properties:
+        media_id:
+          type: string
+          format: uuid
+        upload_url:
+          type: string
+          description: Presigned S3 PUT URL, valid 15 minutes.
+        upload_fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: Additional fields required if using POST-based presigned upload instead of PUT.
+        expires_in_seconds:
+          type: integer
+          example: 900
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - new_message
+          - group_invite
+          - mention
+          - reaction
+          - system
+        reference_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+        body:
+          type: string
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    PushSubscribeRequest:
+      type: object
+      required:
+      - platform
+      - token
+      properties:
+        platform:
+          type: string
+          enum:
+          - fcm
+          - apns
+          - web_push
+        token:
+          type: string
+        endpoint:
+          type: string
+          nullable: true
+          description: Required for web_push (PushSubscription.endpoint).
+        keys:
+          type: object
+          nullable: true
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+    SearchResults:
+      type: object
+      properties:
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserProfile'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupSummary'
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              message:
+                $ref: '#/components/schemas/Message'
+              conversation_id:
+                type: string
+                format: uuid
+              rank:
+                type: number
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user; sends OTP to phone.
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: OTP sent successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          description: Invalid phone number or name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '409':
+          description: Phone number already registered (ERR-AUTH-009).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: OTP rate limit exceeded (ERR-AUTH-004).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/login:
+    post:
+      summary: Request OTP for existing user login.
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OTP sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '404':
+          description: No account found for this phone number (ERR-USR-001).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Account suspended or banned (ERR-AUTH-007 / ERR-AUTH-008).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: OTP rate limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/verify-otp:
+    post:
+      summary: Verify OTP and receive token pair. Creates account if request_id is from /register.
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+      responses:
+        '200':
+          description: Login successful (existing user).
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: samvad_refresh=eyJ...; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '201':
+          description: Registration successful (new user created).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          description: Invalid OTP (ERR-AUTH-002) or expired (ERR-AUTH-003).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '423':
+          description: Account locked due to too many failed attempts (ERR-AUTH-010).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/token/refresh:
+    post:
+      summary: Exchange refresh token cookie for new access token. Rotates refresh token.
+      tags:
+      - Authentication
+      security: []
+      description: Refresh token read from `samvad_refresh` HttpOnly cookie, not request body.
+      responses:
+        '200':
+          description: New access token issued.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                description: New rotated refresh token cookie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshTokenResponse'
+        '401':
+          description: Refresh token expired or revoked (ERR-AUTH-005 / ERR-AUTH-006).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /auth/logout:
+    post:
+      summary: Revoke current device session.
+      tags:
+      - Authentication
+      responses:
+        '204':
+          description: Logged out.
+  /auth/logout-all:
+    post:
+      summary: Revoke all device sessions for the user.
+      tags:
+      - Authentication
+      responses:
+        '204':
+          description: All sessions revoked.
+  /auth/sessions:
+    get:
+      summary: List active device sessions.
+      tags:
+      - Authentication
+      responses:
+        '200':
+          description: List of sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DeviceSession'
+  /auth/sessions/{device_id}:
+    delete:
+      summary: Revoke a specific device session (cannot revoke current device via this endpoint; use /auth/logout).
+      tags:
+      - Authentication
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Session revoked.
+        '400':
+          description: Cannot revoke current session via this endpoint.
+        '404':
+          description: Device not found.
+  /contacts:
+    get:
+      summary: List contacts.
+      tags:
+      - Contacts
+      parameters:
+      - $ref: '#/components/parameters/CursorParam'
+      - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Contact list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contact'
+                  meta:
+                    $ref: '#/components/schemas/PaginatedMeta'
+    post:
+      summary: Add a contact.
+      tags:
+      - Contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddContactRequest'
+      responses:
+        '201':
+          description: Contact added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '409':
+          description: Already a contact.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /contacts/{contact_user_id}:
+    patch:
+      summary: Update contact nickname.
+      tags:
+      - Contacts
+      parameters:
+      - name: contact_user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactRequest'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+    delete:
+      summary: Remove a contact.
+      tags:
+      - Contacts
+      parameters:
+      - name: contact_user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed.
+  /contacts/discover:
+    post:
+      summary: Discover a user by phone number or username.
+      tags:
+      - Contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoverRequest'
+      responses:
+        '200':
+          description: User found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '404':
+          description: No matching user, or target's privacy settings prevent discovery. Response is identical in both cases
+            to prevent enumeration.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /contacts/discover/bulk:
+    post:
+      summary: Bulk phone number lookup against registered users.
+      tags:
+      - Contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoverBulkRequest'
+      responses:
+        '200':
+          description: Matched users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverBulkResponse'
+        '429':
+          description: Rate limit exceeded (5/hour).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /contacts/blocked:
+    get:
+      summary: List blocked users.
+      tags:
+      - Contacts
+      responses:
+        '200':
+          description: Blocked users list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserProfile'
+  /contacts/block:
+    post:
+      summary: Block a user.
+      tags:
+      - Contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockRequest'
+      responses:
+        '204':
+          description: User blocked.
+  /contacts/block/{user_id}:
+    delete:
+      summary: Unblock a user.
+      tags:
+      - Contacts
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: User unblocked.
+  /reports:
+    post:
+      summary: Report content (message, profile, or group).
+      tags:
+      - Contacts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '201':
+          description: Report submitted.
+  /conversations:
+    get:
+      summary: List conversations for current user, sorted by last activity.
+      tags:
+      - Conversations
+      parameters:
+      - $ref: '#/components/parameters/CursorParam'
+      - $ref: '#/components/parameters/LimitParam'
+      - name: filter
+        in: query
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+          - all
+          default: active
+      responses:
+        '200':
+          description: Conversation list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationList'
+  /conversations/{id}:
+    get:
+      summary: Get conversation details.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Conversation detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSummary'
+        '403':
+          description: Not a member (ERR-CONV-002).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found (ERR-CONV-001).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /conversations/{id}/membership:
+    patch:
+      summary: Update membership settings (mute, archive, pin, notification level).
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMembershipRequest'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSummary'
+    delete:
+      summary: Leave (group) or delete (private) conversation for self only.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed from view.
+  /conversations/{id}/disappearing:
+    patch:
+      summary: Set disappearing messages TTL for the conversation.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetDisappearingRequest'
+      responses:
+        '200':
+          description: Updated. A system message is posted to the conversation.
+  /conversations/{id}/clear:
+    post:
+      summary: Clear local chat history for self (does not affect other members).
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Cleared.
+  /conversations/{id}/search:
+    get:
+      summary: Full-text search within a conversation.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+      - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: Search results.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          $ref: '#/components/schemas/Message'
+                        rank:
+                          type: number
+                  meta:
+                    $ref: '#/components/schemas/PaginatedMeta'
+  /conversations/{id}/pinned:
+    get:
+      summary: List pinned messages (max 3) in conversation.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Pinned messages.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+  /conversations/{id}/media:
+    get:
+      summary: List media gallery for conversation.
+      tags:
+      - Conversations
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - image
+          - video
+          - audio
+          - document
+          default: all
+      - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: Media items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MediaAttachment'
+                  meta:
+                    $ref: '#/components/schemas/PaginatedMeta'
+  /conversations/{id}/messages:
+    get:
+      summary: List messages in a conversation (cursor-paginated, newest first).
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: before_clock
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Return messages with lamport_clock less than this value.
+      - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Message page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        '403':
+          description: Not a conversation member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Send a message. Conversation is auto-created on first message if it doesn't exist (requires recipient_id or
+        group_id in path resolution — see note).
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Existing conversation_id. For first message to a new contact, use POST /conversations with recipient_id
+          first, or pass a client-generated conversation_id (see Implementation Notes in SRS §8.1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message created and queued for delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Sender is blocked by recipient (ERR-MSG-005), or only_admins_can_send restriction (ERR-MSG-003).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate idempotency_key (ERR-MSG-004) — returns the existing message, not an error in practice; treat
+            as success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /conversations/{id}/messages/{msg_id}:
+    get:
+      summary: Get a single message.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+    patch:
+      summary: Edit a text message (within 15-minute window).
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditMessageRequest'
+      responses:
+        '200':
+          description: Updated message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Edit window expired (ERR-MSG-002).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Delete a message (for self or for everyone).
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - me
+          - all
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          description: Delete-for-all window expired, or insufficient permission (ERR-MSG-002).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /conversations/{id}/messages/{msg_id}/react:
+    post:
+      summary: Add or replace your reaction on a message.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReactRequest'
+      responses:
+        '200':
+          description: Reaction applied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reaction'
+    delete:
+      summary: Remove your reaction.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Reaction removed.
+  /conversations/{id}/messages/{msg_id}/reactions:
+    get:
+      summary: List all reactions with reacting users.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Detailed reaction list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        emoji:
+                          type: string
+                        user:
+                          $ref: '#/components/schemas/UserProfile'
+                        created_at:
+                          type: string
+                          format: date-time
+  /conversations/{id}/messages/{msg_id}/pin:
+    post:
+      summary: Pin a message (max 3 per conversation).
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '201':
+          description: Pinned.
+        '409':
+          description: Pin limit (3) reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Unpin a message.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Unpinned.
+  /conversations/{id}/messages/{msg_id}/forward:
+    post:
+      summary: Forward a message to up to 5 conversations.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: msg_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForwardRequest'
+      responses:
+        '201':
+          description: Forwarded messages created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created_messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+  /conversations/{id}/read:
+    post:
+      summary: Mark messages as read up to and including the given message.
+      tags:
+      - Messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadRequest'
+      responses:
+        '204':
+          description: Read receipts updated; delivery_status_updated WS event broadcast to sender(s).
+  /groups:
+    post:
+      summary: Create a new group.
+      tags:
+      - Groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupRequest'
+      responses:
+        '201':
+          description: Group created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+  /groups/{id}:
+    get:
+      summary: Get group details.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Group detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+    patch:
+      summary: Update group info (name, description, avatar). Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupRequest'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+    delete:
+      summary: Dissolve group. Owner only.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Group dissolved.
+  /groups/{id}/members:
+    get:
+      summary: List group members.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Member list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GroupMember'
+    post:
+      summary: Add members. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMembersRequest'
+      responses:
+        '201':
+          description: Members added.
+        '409':
+          description: Group member limit reached (ERR-GRP-003).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /groups/{id}/members/{user_id}:
+    delete:
+      summary: Remove a member. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed.
+  /groups/{id}/members/{user_id}/role:
+    patch:
+      summary: Change member role. Requires owner.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+      responses:
+        '200':
+          description: Role changed.
+  /groups/{id}/members/{user_id}/ban:
+    post:
+      summary: Ban a user from the group (prevents rejoining via invite link). Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Banned.
+  /groups/{id}/invite-link:
+    get:
+      summary: Get current invite link. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Invite link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+  /groups/{id}/invite-link/reset:
+    post:
+      summary: Revoke current invite link and generate a new one. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: New invite link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+  /groups/join/{token}:
+    get:
+      summary: Preview a group before joining via invite link.
+      tags:
+      - Groups
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Group preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPreview'
+        '404':
+          description: Invalid or revoked link (ERR-GRP-004).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Join group via invite link (or submit join request if approval required).
+      tags:
+      - Groups
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Joined immediately.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDetail'
+        '202':
+          description: Join request submitted, pending admin approval.
+        '403':
+          description: Banned from this group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /groups/{id}/join-requests:
+    get:
+      summary: List pending join requests. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Pending requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JoinRequest'
+  /groups/{id}/join-requests/{req_id}:
+    patch:
+      summary: Approve or deny a join request. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: req_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  enum:
+                  - approve
+                  - deny
+      responses:
+        '200':
+          description: Processed.
+  /groups/{id}/settings:
+    patch:
+      summary: Update group settings. Requires admin.
+      tags:
+      - Groups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupSettings'
+      responses:
+        '200':
+          description: Settings updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSettings'
+  /media/upload-url:
+    post:
+      summary: Get a presigned upload URL for media.
+      tags:
+      - Media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned URL issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Invalid MIME type (ERR-MEDIA-001) or file too large (ERR-MEDIA-003).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Storage quota exceeded (ERR-MEDIA-002).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /media/{id}/confirm:
+    post:
+      summary: Confirm upload to S3 is complete; triggers async processing pipeline.
+      tags:
+      - Media
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Accepted; processing started. Client should await `media_ready` WS event or poll GET /media/{id}.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAttachment'
+  /media/{id}:
+    get:
+      summary: Get media metadata and a refreshed CDN URL.
+      tags:
+      - Media
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Media metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAttachment'
+    delete:
+      summary: Delete media (own uploads only).
+      tags:
+      - Media
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Deleted.
+  /notifications:
+    get:
+      summary: List in-app notifications.
+      tags:
+      - Notifications
+      parameters:
+      - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: Notifications.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  meta:
+                    $ref: '#/components/schemas/PaginatedMeta'
+  /notifications/read-all:
+    post:
+      summary: Mark all notifications as read.
+      tags:
+      - Notifications
+      responses:
+        '204':
+          description: Done.
+  /notifications/{id}:
+    delete:
+      summary: Dismiss a notification.
+      tags:
+      - Notifications
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Dismissed.
+  /notifications/push/subscribe:
+    post:
+      summary: Register a push subscription for this device.
+      tags:
+      - Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscribeRequest'
+      responses:
+        '201':
+          description: Subscribed.
+    delete:
+      summary: Unsubscribe current device from push.
+      tags:
+      - Notifications
+      responses:
+        '204':
+          description: Unsubscribed.
+  /search:
+    get:
+      summary: Global search across people, groups, and messages.
+      tags:
+      - Search
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - people
+          - groups
+          - messages
+          default: all
+      responses:
+        '200':
+          description: Search results.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+tags:
+- name: Authentication
+  description: Registration, login, OTP, token management, sessions
+- name: Contacts
+  description: Contact discovery, management, blocking, reporting
+- name: Conversations
+  description: Conversation list, settings, search, media gallery
+- name: Messages
+  description: Send, edit, delete, react, pin, forward messages
+- name: Groups
+  description: Group creation, membership, invites, settings
+- name: Media
+  description: File upload pipeline
+- name: Notifications
+  description: In-app and push notifications
+- name: Search
+  description: Global search

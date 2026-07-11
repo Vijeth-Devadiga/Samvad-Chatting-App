@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /*
+   * System UI font stack — Inter is used if already installed; falls back
+   * gracefully through the system UI chain. In production, serve Inter via
+   * your CDN and add it as a @font-face rule in this file.
+   */
+  --font-inter: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Brand */
+  --color-primary: #00a884;
+  --color-primary-hover: #008f6f;
+  --color-accent: #53bdeb;
+
+  /* Surface */
+  --color-bg-app: #f0f2f5;
+  --color-bg-panel: #ffffff;
+  --color-bg-chat: #efeae2;
+  --color-bubble-sent: #d9fdd3;
+  --color-bubble-received: #ffffff;
+
+  /* Text */
+  --color-text-primary: #111b21;
+  --color-text-secondary: #667781;
+  --color-text-on-primary: #ffffff;
+
+  /* Status */
+  --color-success: #00a884;
+  --color-danger: #ea0038;
+  --color-warning: #f0ad4e;
+  --color-tick-read: #53bdeb;
+  --color-border: #e9edef;
+
+  /* Shape */
+  --radius-bubble: 7.5px;
+  --radius-panel: 8px;
+  --radius-modal: 12px;
+
+  /* REQ-PRIV-010: user-configurable font scale, applied additively in px */
+  --font-scale: 0px;
+}
+
+[data-theme="dark"] {
+  --color-bg-app: #111b21;
+  --color-bg-panel: #202c33;
+  --color-bg-chat: #0b141a;
+  --color-bubble-sent: #005c4b;
+  --color-bubble-received: #202c33;
+  --color-text-primary: #e9edef;
+  --color-text-secondary: #8696a0;
+  --color-border: #2a3942;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  height: 100%;
+  color: var(--color-text-primary);
+  background: var(--color-bg-app);
+}
+
+/* Accessibility: visible focus ring everywhere, never suppressed */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion preference app-wide (Frontend Spec §9) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Skip-to-content link (Frontend Spec §9) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  padding: 0.5rem 1rem;
+  border-radius: 0 0 var(--radius-panel) 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-text-secondary);
+  opacity: 0.4;
+  border-radius: 4px;
+}

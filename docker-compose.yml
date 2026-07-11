@@ -1,0 +1,160 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────
+# Samvad — full stack (frontend + backend + infra)
+# ─────────────────────────────────────────────────────────────────────────
+# This is the "connect everything together" compose file. It runs:
+#   - Postgres (primary + read replica)
+#   - Redis (channel layer, cache, celery broker/result backend)
+#   - Django/Channels backend (Daphne, ASGI) on :8000
+#   - Celery worker + beat
+#   - Next.js frontend on :3000
+#
+# Quick start:
+#   1. cp backend/.env.example backend/.env         (edit secrets as needed)
+#   2. cd backend && ./scripts/generate_jwt_keys.sh && cd ..
+#   3. docker compose up --build
+#   4. Open http://localhost:3000
+#
+# The frontend talks to the backend at http://localhost:8000/api/v1 (REST)
+# and ws://localhost:8000/ws/ (WebSocket) — see frontend/.env.example.
+# CORS_ALLOWED_ORIGINS on the backend must include http://localhost:3000
+# (already the default below) or the browser will reject the cross-origin
+# requests/cookies.
+#
+# NOTE ON SETTINGS MODULE: this stack runs the backend with
+# config.settings.development (not .production). production.py turns on
+# SECURE_SSL_REDIRECT/HSTS/secure-cookies, which assume a TLS-terminating
+# reverse proxy in front of Daphne — running that directly over plain HTTP
+# on localhost would redirect every request to an https:// URL with no
+# valid certificate. For an actual production deployment, put a reverse
+# proxy (nginx/Caddy/ALB) in front of the `api` service, terminate TLS there,
+# set DJANGO_SETTINGS_MODULE=config.settings.production, and set real
+# ALLOWED_HOSTS/CORS_ALLOWED_ORIGINS/secrets via environment variables.
+# ─────────────────────────────────────────────────────────────────────────
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # config.settings.development hardcodes the DB user/password to
+      # postgres/postgres (see backend/config/settings/development.py) —
+      # keep these in sync with that if you change them.
+      POSTGRES_DB: samvad
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db_replica:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: samvad
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      DB_NAME: samvad
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_REPLICA_HOST: db_replica
+      REDIS_URL: redis://redis:6379/0
+      REDIS_CACHE_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
+      MEDIA_STORAGE_BACKEND: ${MEDIA_STORAGE_BACKEND:-local}
+    volumes:
+      - ./backend/keys:/app/keys:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    command: celery -A config.celery worker --loglevel=info --concurrency=4
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      DB_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
+    volumes:
+      - ./backend/keys:/app/keys:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
+        NEXT_PUBLIC_WS_BASE_URL: ${NEXT_PUBLIC_WS_BASE_URL:-ws://localhost:8000}
+        NEXT_PUBLIC_CDN_HOSTNAME: ${NEXT_PUBLIC_CDN_HOSTNAME:-localhost}
+        NEXT_PUBLIC_USE_MOCKS: "false"
+    restart: unless-stopped
+    environment:
+      # Server-only var used by the Next.js BFF routes (/api/auth/bootstrap).
+      # Uses the Docker service name so server-side fetches stay inside the
+      # compose network instead of round-tripping through localhost.
+      API_BASE_URL: http://api:8000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  postgres_replica_data:
+  redis_data:
