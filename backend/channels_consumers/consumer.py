@@ -123,7 +123,12 @@ class SamvadConsumer(AsyncWebsocketConsumer):
 
     async def _handle_typing_stop(self, frame: dict):
         conv_id = frame.get("conversation_id")
-        if not conv_id:
+        # FIX LOW-2 (post-audit correction): this handler previously lacked
+        # the membership check _handle_typing_start has two functions above
+        # it, letting any connected user broadcast a spoofed "stopped typing"
+        # event into any conv_{id} group, including ones they aren't a
+        # member of.
+        if not conv_id or not await _is_member(self.user_id, conv_id):
             return
         from django.core.cache import cache
         cache.delete(f"typing:{conv_id}:{self.user_id}")
@@ -300,7 +305,7 @@ def _check_presence_permission(viewer_id: str, target_id: str) -> bool:
       - Target's online_status_visible = False AND viewer is not a contact.
       - Target's last_seen_visibility = 'nobody'.
     """
-    from apps.contacts.models import Block, Contact
+    from apps.contacts.models import Block
     from apps.privacy.models import apply_privacy_filter
     from apps.accounts.models import User
     from django.db.models import Q

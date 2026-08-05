@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
 
 from django.conf import settings
 from django.core.cache import cache
@@ -240,6 +239,7 @@ def issue_token_pair(user: User, device: Device) -> tuple[str, str]:
         device=device,
         token_hash=hash_token(refresh_token),
         expires_at=utcnow() + settings.REFRESH_TOKEN_TTL,
+        paired_access_jti=access_jti,  # FIX MED-10: needed to revoke this access token on rotation.
     )
 
     return access_token, refresh_token
@@ -307,15 +307,23 @@ def rotate_refresh_token(raw_refresh_token: str, ip: str) -> tuple[str, str]:
         token_hash=hash_token(new_refresh),
         expires_at=utcnow() + settings.REFRESH_TOKEN_TTL,
         ip_address=ip,
+        paired_access_jti=new_access_jti,  # FIX MED-10
     )
 
     stored.replaced_by = new_stored
     stored.revoked_at  = utcnow()
     stored.save(update_fields=["replaced_by", "revoked_at"])
 
-    # Blacklist the old access token's JTI.
+    # FIX MED-10 (post-audit correction): blacklist the access token that was
+    # actually issued alongside *this* refresh token (`stored.paired_access_jti`),
+    # not the refresh token's own JWT ID (`payload["jti"]`) — those are two
+    # independently random UUIDs, and blacklisting the latter was a no-op
+    # that never revoked the real outstanding access token. Confirmed live:
+    # previously, an access token issued before a refresh-rotation remained
+    # valid and usable after the rotation completed.
     remaining_ttl = int(settings.ACCESS_TOKEN_TTL.total_seconds())
-    blacklist_token(payload.get("jti", ""), remaining_ttl)
+    if stored.paired_access_jti:
+        blacklist_token(str(stored.paired_access_jti), remaining_ttl)
 
     return new_access, new_refresh
 
@@ -416,9 +424,20 @@ def complete_registration(
     if User.objects.filter(phone_number=phone, is_active=True).exists():
         raise PhoneAlreadyRegisteredError()
 
+    # FIX MED-11 (post-audit correction): strip_html_chars() existed but was
+    # previously only applied to contact nicknames (FIX INFO-7) — every
+    # other free-text identity field (full_name here; username, group
+    # name/description, about — see accounts/views.py, groups/views.py) was
+    # stored raw. The current web frontend happens to render all of these
+    # through plain JSX text interpolation (auto-escaped) rather than
+    # dangerouslySetInnerHTML, so there's no live XSS via this gap today —
+    # but the API itself should be safe by construction for any client,
+    # present or future, that doesn't happen to get that right.
+    from apps.core.utils import strip_html_chars
+
     user = User.objects.create_user(
         phone_number=phone,
-        full_name=full_name.strip(),
+        full_name=strip_html_chars(full_name.strip())[:100],
         phone_verified=True,
     )
     UserProfile.objects.create(user=user)
@@ -432,7 +451,24 @@ def complete_registration(
 
 
 def initiate_login(phone: str, ip: str) -> OTPRequest:
-    """Initiate login for an existing user."""
+    """
+    Initiate login for an existing user.
+
+    NOTE on user enumeration (D1, QA pass): this endpoint necessarily
+    reveals whether `phone` is registered (404 UserNotFoundError vs 200) --
+    an attempted fix that made this always return 200 was found, live, to
+    break new-user registration entirely: the login page's decision to
+    branch into the name-collection step *before* sending an OTP depends
+    structurally on this exact 404 signal (see src/app/(auth)/login/page.tsx).
+    Closing the enumeration gap correctly needs a real auth-flow change --
+    collecting the display name *after* OTP verification (proving phone
+    control) instead of before, for both new and returning users alike --
+    not a one-line change to this function. That's a larger, riskier
+    change than is safe to make as a drive-by fix; documented here as a
+    known, accepted trade-off rather than shipping a fix that silently
+    disables registration. See qa_report.md, D1, for the full writeup and
+    the recommended redesign for a future dedicated pass.
+    """
     try:
         user = User.objects.get(phone_number=phone, is_active=True)
     except User.DoesNotExist:
@@ -450,8 +486,22 @@ def complete_login(
     device_info: dict,
     ip: str,
 ) -> tuple[User, Device, str, str]:
-    """Complete login after OTP verification."""
-    user = User.objects.get(phone_number=otp_request.phone_number, is_active=True)
+    """
+    Complete login after OTP verification.
+
+    The DoesNotExist->UserNotFoundError guard here is defensive (a TOCTOU
+    safety net for the rare case where the account is deleted between
+    initiate_login()'s existence check and OTP verification) rather than
+    the primary existence check, which still lives in initiate_login().
+    """
+    try:
+        user = User.objects.get(phone_number=otp_request.phone_number, is_active=True)
+    except User.DoesNotExist:
+        raise UserNotFoundError()
+
+    if user.is_platform_banned:
+        raise AccountBannedError()
+
     device              = get_or_create_device(user, device_info, ip)
     access_token, refresh_token = issue_token_pair(user, device)
     User.objects.filter(pk=user.pk).update(last_active=utcnow())
@@ -542,14 +592,33 @@ def issue_ws_ticket(user: User, device_id: str) -> str:
     The ticket is stored in Redis keyed by a 256-bit random token.
     The WS middleware redeems it on connection — deleting the key so it
     cannot be reused.  The JWT access token never appears in a URL.
+
+    FIX QA-D42 (post-QA-pass correction, critical): this previously used
+    Django's cache.set(), which django-redis transparently stores under a
+    version-prefixed key (e.g. ":1:ws_ticket:<token>", confirmed live via
+    `redis-cli KEYS`), while redeem_ws_ticket() below reads via the raw
+    Redis client's getdel() (needed for atomic single-use semantics),
+    which looks for the *unprefixed* key. These can never match: every
+    WebSocket connection's ticket redemption failed, unconditionally,
+    since this feature was introduced -- meaning the entire "production"
+    WS authentication path (`?ticket=...`, the only path the frontend has
+    ever used) has never actually let a single connection through.
+    Confirmed by issuing and immediately redeeming a ticket in the same
+    process and observing None. Switched to the raw client for both
+    operations so they address the same key.
     """
     import secrets
     token = secrets.token_urlsafe(32)  # 256 bits of entropy
-    cache.set(
-        f"ws_ticket:{token}",
-        f"{user.id}:{device_id}",
-        timeout=_WS_TICKET_TTL,
-    )
+    key = f"ws_ticket:{token}"
+    try:
+        redis_client = cache.client.get_client()
+        redis_client.set(key, f"{user.id}:{device_id}", ex=_WS_TICKET_TTL)
+    except AttributeError:
+        # Non-Redis backend (tests) — redeem_ws_ticket() falls back to the
+        # same cache.get()/cache.delete() pair in this case, so a plain
+        # cache.set() here (unprefixed from *this* backend's perspective)
+        # is consistent with that fallback path.
+        cache.set(key, f"{user.id}:{device_id}", timeout=_WS_TICKET_TTL)
     return token
 
 

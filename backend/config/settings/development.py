@@ -13,8 +13,7 @@ SECRET_KEY = "dev-insecure-key-change-before-production-!!!!"  # noqa: S105
 DEBUG      = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "testserver", "api"]
 
-DATABASES["default"].update({"USER": "postgres", "PASSWORD": "postgres"})  # noqa: F405
-DATABASES["replica"].update({"USER": "postgres", "PASSWORD": "postgres"})  # noqa: F405
+
 
 OTP_SECRET         = "dev-otp-secret-change-before-production-!!!!"  # noqa: S105
 OTP_CONSOLE_OUTPUT = True   # Print OTPs to console instead of sending SMS

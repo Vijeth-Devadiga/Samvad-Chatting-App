@@ -28,7 +28,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   setSession: (token, user) =>
     set({ accessToken: token, user, status: "authenticated" }),
   updateUser: (patch) =>
-    set((state) => ({ user: state.user ? { ...state.user, ...patch } : state.user })),
+    set((state) => ({
+      user: state.user ? { ...state.user, ...patch } : state.user,
+    })),
   clearSession: () =>
     set({ accessToken: null, user: null, status: "unauthenticated" }),
   setStatus: (status) => set({ status }),

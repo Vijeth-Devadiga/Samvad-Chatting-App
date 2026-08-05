@@ -5,7 +5,12 @@ privacy_privacysettings — Per-user visibility and interaction preferences.
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from django.db import models
+
+if TYPE_CHECKING:
+    from apps.accounts.models import User
 
 
 class Visibility(models.TextChoices):
@@ -71,7 +76,7 @@ class PrivacySettings(models.Model):
 # Never duplicate the logic elsewhere.
 # ---------------------------------------------------------------------------
 
-def apply_privacy_filter(viewer: "accounts.User", target: "accounts.User") -> dict:
+def apply_privacy_filter(viewer: "User", target: "User") -> dict:
     """
     Return a dict of which profile fields the *viewer* is allowed to see
     for *target*, based on target's privacy settings and their relationship.

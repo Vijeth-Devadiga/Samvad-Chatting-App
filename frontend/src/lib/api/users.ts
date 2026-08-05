@@ -38,6 +38,7 @@ async function authedFetch(
   const res = await fetch(`${env.apiBaseUrl}${path}`, {
     method,
     headers,
+    credentials: "include", // FIX QA-D39: see src/lib/api/client.ts for the full explanation.
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
@@ -53,13 +54,11 @@ async function authedFetch(
   }
 
   if (!res.ok) {
-    const payload = await res.json().catch(
-      (): ApiErrorPayload => ({
-        code: "ERR-UNKNOWN",
-        message: "An unexpected error occurred.",
-        request_id: "",
-      }),
-    );
+    const payload = await res.json().catch((): ApiErrorPayload => ({
+      code: "ERR-UNKNOWN",
+      message: "An unexpected error occurred.",
+      request_id: "",
+    }));
     throw new ApiError(res.status, payload as ApiErrorPayload);
   }
 
@@ -87,10 +86,9 @@ async function silentRefresh(): Promise<boolean> {
       useAuthStore.getState().setSession(body.access_token, body.user);
     } else {
       // Profile unavailable — store token only, UI will refetch profile.
-      useAuthStore.getState().setSession(
-        body.access_token,
-        useAuthStore.getState().user!,
-      );
+      useAuthStore
+        .getState()
+        .setSession(body.access_token, useAuthStore.getState().user!);
     }
     return true;
   } catch {

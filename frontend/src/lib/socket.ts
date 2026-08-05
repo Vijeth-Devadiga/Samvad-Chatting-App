@@ -262,14 +262,20 @@ export class SamvadSocket {
       if (this.destroyed) return;
 
       if (res.ok) {
-        const body = (await res.json()) as { access_token: string; user: unknown };
+        const body = (await res.json()) as {
+          access_token: string;
+          user: unknown;
+        };
         // Validate the token is a non-empty string before storing it.
         if (!body.access_token) {
           useAuthStore.getState().clearSession();
           return;
         }
         const { setSession } = useAuthStore.getState();
-        setSession(body.access_token, body.user as Parameters<typeof setSession>[1]);
+        setSession(
+          body.access_token,
+          body.user as Parameters<typeof setSession>[1],
+        );
         this.connect(body.access_token);
       } else {
         useAuthStore.getState().clearSession();
@@ -343,13 +349,18 @@ export class SamvadSocket {
         // Payload: { message_id, content, edited_at } — no conversation_id,
         // so we can't target a single conversation's cache; invalidate all
         // open message threads and let React Query refetch active ones.
-        qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "messages" });
+        qc.invalidateQueries({
+          predicate: (q) => q.queryKey[0] === "messages",
+        });
         break;
       }
 
       case "message_deleted": {
         // Payload: { message_id, conversation_id }
-        const p = event as unknown as { message_id: string; conversation_id: string };
+        const p = event as unknown as {
+          message_id: string;
+          conversation_id: string;
+        };
         this.patchMessageById(p.conversation_id, p.message_id, {
           is_deleted: true,
           content: null,
@@ -361,7 +372,9 @@ export class SamvadSocket {
       case "reaction": {
         // Payload: { message_id, user_id, ...reaction fields } — no
         // conversation_id either; broad-invalidate for the same reason as above.
-        qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "messages" });
+        qc.invalidateQueries({
+          predicate: (q) => q.queryKey[0] === "messages",
+        });
         break;
       }
 
@@ -371,9 +384,13 @@ export class SamvadSocket {
         //  - from mark_delivered: { message_id, reader_id, status } (no conversation_id)
         const conversationId = event.conversation_id as string | undefined;
         if (conversationId) {
-          qc.invalidateQueries({ queryKey: ["conversations", "detail", conversationId] });
+          qc.invalidateQueries({
+            queryKey: ["conversations", "detail", conversationId],
+          });
         } else {
-          qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "messages" });
+          qc.invalidateQueries({
+            predicate: (q) => q.queryKey[0] === "messages",
+          });
         }
         break;
       }
@@ -381,18 +398,29 @@ export class SamvadSocket {
       case "media_ready": {
         // Payload: { media_id, message_id, cdn_url, thumb_url } — no
         // conversation_id; broad-invalidate.
-        qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "messages" });
+        qc.invalidateQueries({
+          predicate: (q) => q.queryKey[0] === "messages",
+        });
         break;
       }
 
       case "typing": {
         // Payload: { conversation_id, user_id, is_typing } — matches
         // presenceStore's fields exactly except there is no user display name.
-        const p = event as unknown as { conversation_id: string; user_id: string; is_typing: boolean };
+        const p = event as unknown as {
+          conversation_id: string;
+          user_id: string;
+          is_typing: boolean;
+        };
         const presenceStore = usePresenceStore.getState();
         // No user_name on the wire; fall back to the id so the UI still has
         // *something* to render rather than silently dropping the event.
-        presenceStore.setTyping(p.conversation_id, p.user_id, p.user_id, p.is_typing);
+        presenceStore.setTyping(
+          p.conversation_id,
+          p.user_id,
+          p.user_id,
+          p.is_typing,
+        );
         const timerKey = `${p.conversation_id}:${p.user_id}`;
         const existing = this.typingTimers.get(timerKey);
         if (existing) clearTimeout(existing);

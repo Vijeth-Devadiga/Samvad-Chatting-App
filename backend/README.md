@@ -57,16 +57,20 @@ sudo apt-get install postgresql redis-server
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements/development.txt
 
-# 3 — Copy env and generate JWT key pair
-cp .env.example .env
+# 3 — Configure environment
+cp .env.example .env   # then edit DB_PASSWORD, DJANGO_SECRET_KEY, OTP_SECRET
+
+# 4 — Generate JWT key pair
 python manage.py generate_keys
 
-# 4 — Create database and run migrations
-createdb samvad
-python manage.py migrate
+# 5 — Start everything (creates the database if it doesn't exist yet,
+#      applies migrations, then starts the dev server)
+./scripts/start_dev.sh
 
-# 5 — Start Daphne (HTTP + WebSocket)
-python manage.py runserver   # or: daphne config.asgi:application
+# — or do it step by step —
+python manage.py ensure_database   # creates the DB from .env if missing
+python manage.py migrate
+python manage.py runserver         # or: daphne config.asgi:application
 
 # 6 — Start Celery worker (separate terminal)
 celery -A config.celery worker --loglevel=info
@@ -84,7 +88,11 @@ The only values you **must** set before the server will start in production are:
 - `OTP_SECRET` — random hex string used for HMAC signing OTPs
 - `DB_PASSWORD` — PostgreSQL password
 
-See `.env.example` for all available settings.
+See `.env.example` for all available settings. `.env` is gitignored — never
+commit it. `python manage.py ensure_database` (see Quick Start above) reads
+`DB_NAME`/`DB_USER`/`DB_PASSWORD`/`DB_HOST`/`DB_PORT` from `.env` and creates
+the database if it doesn't already exist, so you don't need to run `createdb`
+by hand.
 
 ## API
 

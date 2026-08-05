@@ -1,0 +1,20 @@
+# Prevent secrets and local artifacts from being baked into the image by
+# `COPY . /app/` in docker/Dockerfile (no .dockerignore existed before this).
+.env
+.env.*
+!*.env.example
+
+# JWT keys are mounted read-only at runtime (see docker-compose.yml) — the
+# image itself should never contain them.
+keys/*.pem
+
+.git
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.venv
+venv
+staticfiles
+media_storage
+*.sqlite3

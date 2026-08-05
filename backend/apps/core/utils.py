@@ -20,6 +20,32 @@ from django.conf import settings
 _E164_RE = re.compile(r"^\+[1-9]\d{6,14}$")
 
 
+class InvalidQueryParamError(ValueError):
+    """Raised by parse_positive_int_param() on a malformed query parameter."""
+
+
+def parse_positive_int_param(raw_value: Any, *, default: int, max_value: int, param_name: str = "limit") -> int:
+    """
+    Safely parse a positive-integer query parameter (e.g. ?limit=), clamped
+    to [1, max_value], defaulting to *default* when absent.
+
+    Raises InvalidQueryParamError (never a bare ValueError) on anything that
+    isn't a valid positive integer, so callers can translate it into a clean
+    400 response instead of the malformed-input 500 this replaced (a client
+    sending `?limit=abc` or `?limit=-1` previously crashed the view with an
+    unhandled ValueError from a bare int() call).
+    """
+    if raw_value is None:
+        return default
+    try:
+        value = int(raw_value)
+    except (TypeError, ValueError):
+        raise InvalidQueryParamError(f"'{param_name}' must be a positive integer.")
+    if value <= 0:
+        raise InvalidQueryParamError(f"'{param_name}' must be a positive integer.")
+    return min(value, max_value)
+
+
 def validate_e164(phone: str) -> bool:
     """Return True if *phone* is a valid E.164 phone number."""
     return bool(_E164_RE.match(phone))

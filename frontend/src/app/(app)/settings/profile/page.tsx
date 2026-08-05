@@ -32,19 +32,25 @@ export default function ProfileSettingsPage() {
       if (err instanceof ApiError && err.details) {
         setErrors(err.details as Record<string, string>);
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Failed to update profile");
+        toast.error(
+          err instanceof ApiError ? err.message : "Failed to update profile",
+        );
       }
     },
   });
 
   function validate(): boolean {
     const next: Record<string, string> = {};
-    if (fullName.trim().length < 2) next.full_name = "Name must be at least 2 characters.";
-    if (fullName.trim().length > 100) next.full_name = "Name must be 100 characters or less.";
+    if (fullName.trim().length < 2)
+      next.full_name = "Name must be at least 2 characters.";
+    if (fullName.trim().length > 100)
+      next.full_name = "Name must be 100 characters or less.";
     if (username.trim() && !/^[a-zA-Z0-9_]{3,50}$/.test(username.trim())) {
-      next.username = "Username must be 3–50 alphanumeric characters or underscores.";
+      next.username =
+        "Username must be 3–50 alphanumeric characters or underscores.";
     }
-    if (about.length > 500) next.about = "About must be 500 characters or less.";
+    if (about.length > 500)
+      next.about = "About must be 500 characters or less.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -61,7 +67,12 @@ export default function ProfileSettingsPage() {
         {/* Avatar */}
         <div className="flex flex-col items-center gap-4">
           <div className="relative">
-            <Avatar src={user?.avatar_url} name={user?.full_name ?? ""} id={user?.id} size="xl" />
+            <Avatar
+              src={user?.avatar_url}
+              name={user?.full_name ?? ""}
+              id={user?.id}
+              size="xl"
+            />
             <button
               type="button"
               aria-label="Change profile photo"
@@ -127,16 +138,30 @@ export default function ProfileSettingsPage() {
 }
 
 function Field({
-  label, hint, error, children,
+  label,
+  hint,
+  error,
+  children,
 }: {
-  label: string; hint?: string; error?: string; children: React.ReactNode;
+  label: string;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-text-primary">{label}</label>
+      <label className="mb-1.5 block text-sm font-medium text-text-primary">
+        {label}
+      </label>
       {children}
-      {hint && !error && <p className="mt-1 text-xs text-text-secondary">{hint}</p>}
-      {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
+      {hint && !error && (
+        <p className="mt-1 text-xs text-text-secondary">{hint}</p>
+      )}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

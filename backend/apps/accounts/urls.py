@@ -1,6 +1,7 @@
-app_name = "accounts"
 from django.urls import path
 from .views import MeView, UserDetailView, StorageUsageView, PrivacySettingsView
+
+app_name = "accounts"
 
 urlpatterns = [
     path("me", MeView.as_view(), name="me"),

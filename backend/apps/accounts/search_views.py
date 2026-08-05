@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.authentication.serializers import serialize_user_profile
 from apps.contacts.models import Block
+from apps.core.utils import InvalidQueryParamError, parse_positive_int_param
 
 
 class UserSearchView(APIView):
@@ -13,7 +14,10 @@ class UserSearchView(APIView):
 
     def get(self, request):
         q = request.query_params.get("q", "").strip()
-        limit = min(int(request.query_params.get("limit", 20)), 50)
+        try:
+            limit = parse_positive_int_param(request.query_params.get("limit"), default=20, max_value=50)
+        except InvalidQueryParamError as exc:
+            return Response({"error": {"code": "ERR-VALIDATION", "message": str(exc), "details": {}, "request_id": request.request_id}}, status=400)
 
         if len(q) < 2:
             return Response({"items": [], "meta": {"count": 0}})

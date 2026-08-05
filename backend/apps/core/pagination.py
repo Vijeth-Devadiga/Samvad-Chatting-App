@@ -13,7 +13,6 @@ Response shape:
 """
 from __future__ import annotations
 
-import base64
 from typing import Any
 
 from rest_framework.pagination import CursorPagination as DRFCursorPagination

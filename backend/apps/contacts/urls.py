@@ -1,9 +1,10 @@
-app_name = "contacts"
 from django.urls import path
 from .views import (
     ContactListView, ContactAddView, ContactDeleteView,
     BulkDiscoverView, BlockListView, BlockView, UnblockView, ReportView,
 )
+
+app_name = "contacts"
 
 urlpatterns = [
     path("", ContactListView.as_view(), name="contact-list"),

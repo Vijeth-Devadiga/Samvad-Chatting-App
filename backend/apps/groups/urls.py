@@ -1,10 +1,11 @@
-app_name = "groups"
 from django.urls import path
 from .views import (
     GroupCreateView, GroupDetailView, GroupUpdateView,
     GroupMemberListView, GroupAddMemberView, GroupRemoveMemberView,
     GroupPromoteView, GroupInviteLinkView, GroupJoinByInviteView,
 )
+
+app_name = "groups"
 
 urlpatterns = [
     path("", GroupCreateView.as_view(), name="create"),

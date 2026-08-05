@@ -1,14 +1,12 @@
 """User profile and privacy settings views (B3 — SRS §6.2, §15)."""
 from __future__ import annotations
 import re
-from django.conf import settings
-from django.utils import timezone
-from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.accounts.models import User, UserProfile
 from apps.authentication.serializers import serialize_user_profile
 from apps.core.exceptions import UserNotFoundError, UsernameTakenError, SelfActionError
+from apps.core.utils import strip_html_chars
 from apps.privacy.models import PrivacySettings, apply_privacy_filter
 
 
@@ -25,7 +23,12 @@ class MeView(APIView):
         data = request.data
 
         if "full_name" in data:
-            name = str(data["full_name"]).strip()
+            # FIX MED-11: sanitize free-text identity fields uniformly (see
+            # apps/authentication/services.py complete_registration for the
+            # full rationale — this was previously the one place a user's
+            # full_name could be changed to raw, unsanitized HTML/script
+            # after registration).
+            name = strip_html_chars(str(data["full_name"]).strip())
             if len(name) < 2 or len(name) > 100:
                 return Response({"error": {"code": "ERR-VALIDATION", "message": "full_name must be 2–100 chars.", "details": {}, "request_id": request.request_id}}, status=400)
             user.full_name = name
@@ -45,7 +48,7 @@ class MeView(APIView):
 
         if "about" in data:
             profile, _ = UserProfile.objects.get_or_create(user=user)
-            about = str(data["about"])[:500]
+            about = strip_html_chars(str(data["about"]))[:500]  # FIX MED-11
             profile.about = about
             profile.save(update_fields=["about", "updated_at"])
 

@@ -45,7 +45,18 @@ const wsOrigin = (
   process.env.NEXT_PUBLIC_WS_BASE_URL ?? "ws://localhost:8000"
 ).replace(/\/.*$/, "");
 
+// FIX QA-D33 (post-QA-pass correction): this was missing its own
+// "connect-src" directive-name prefix (every other *Src variable in this
+// file includes its own prefix, e.g. scriptSrc starts with "script-src ") --
+// confirmed live via an actual browser console error during this QA pass
+// ("The Content-Security-Policy directive name ''self'' contains one or
+// more invalid characters"): without the prefix, this segment's first
+// token ('self') was parsed as the directive *name* instead of default-src's
+// value, which is invalid syntax, so the browser dropped the entire
+// connect-src restriction rather than enforcing it -- fetch/WebSocket
+// requests were unrestricted by CSP the whole time this was live.
 const connectSrc = [
+  "connect-src",
   "'self'",
   apiOrigin,
   wsOrigin,
@@ -54,9 +65,11 @@ const connectSrc = [
 ].join(" ");
 
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ["dompurify"],
-  },
+  // Renamed from experimental.serverComponentsExternalPackages (Next <15) to
+  // this top-level key as of Next 15 — required after the Next 16 upgrade
+  // (FIX MED-14 / post-audit dependency bump, see requirements/base.txt for
+  // the equivalent backend-side CVE remediation).
+  serverExternalPackages: ["dompurify"],
 
   images: {
     remotePatterns: [

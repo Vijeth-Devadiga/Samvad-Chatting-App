@@ -11,10 +11,18 @@ version: "3.9"
 #   - Next.js frontend on :3000
 #
 # Quick start:
-#   1. cp backend/.env.example backend/.env         (edit secrets as needed)
+#   1. cp .env.example .env                         (sets DB_NAME/DB_USER/DB_PASSWORD
+#                                                      for Postgres + the api/celery
+#                                                      services — edit DB_PASSWORD)
 #   2. cd backend && ./scripts/generate_jwt_keys.sh && cd ..
 #   3. docker compose up --build
 #   4. Open http://localhost:3000
+#
+# The database itself doesn't need to exist beforehand: the `db` container
+# creates it from POSTGRES_DB/POSTGRES_USER/POSTGRES_PASSWORD on first boot,
+# and the `api` service additionally runs `manage.py ensure_database` before
+# every start (idempotent) so a fresh or wiped volume always ends up with the
+# database present before migrations run.
 #
 # The frontend talks to the backend at http://localhost:8000/api/v1 (REST)
 # and ws://localhost:8000/ws/ (WebSocket) — see frontend/.env.example.
@@ -38,18 +46,22 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      # config.settings.development hardcodes the DB user/password to
-      # postgres/postgres (see backend/config/settings/development.py) —
-      # keep these in sync with that if you change them.
-      POSTGRES_DB: samvad
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      # Sourced from the root .env (see .env.example). These MUST match the
+      # DB_NAME/DB_USER/DB_PASSWORD the `api`/`celery_worker` services below
+      # connect with — previously this was hardcoded to postgres/postgres
+      # while Django's own defaults are samvad/"", so a fresh checkout would
+      # fail to authenticate. Using the same env vars everywhere keeps them
+      # in sync by construction, and DB_PASSWORD has no default so you can't
+      # accidentally ship a known password.
+      POSTGRES_DB: ${DB_NAME:-samvad}
+      POSTGRES_USER: ${DB_USER:-samvad}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file (cp .env.example .env)}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-samvad}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -58,9 +70,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: samvad
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${DB_NAME:-samvad}
+      POSTGRES_USER: ${DB_USER:-samvad}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file (cp .env.example .env)}
     volumes:
       - postgres_replica_data:/var/lib/postgresql/data
     ports:
@@ -86,12 +98,15 @@ services:
       dockerfile: docker/Dockerfile
     restart: unless-stopped
     command: >
-      sh -c "python manage.py migrate --noinput &&
+      sh -c "python manage.py ensure_database --database default &&
+             python manage.py migrate --noinput &&
              daphne -b 0.0.0.0 -p 8000 config.asgi:application"
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.development
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      DB_NAME: samvad
+      DB_NAME: ${DB_NAME:-samvad}
+      DB_USER: ${DB_USER:-samvad}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file (cp .env.example .env)}
       DB_HOST: db
       DB_PORT: "5432"
       DB_REPLICA_HOST: db_replica
@@ -120,7 +135,11 @@ services:
     command: celery -A config.celery worker --loglevel=info --concurrency=4
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.development
+      DB_NAME: ${DB_NAME:-samvad}
+      DB_USER: ${DB_USER:-samvad}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file (cp .env.example .env)}
       DB_HOST: db
+      DB_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2

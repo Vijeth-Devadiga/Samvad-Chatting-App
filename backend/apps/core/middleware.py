@@ -80,11 +80,23 @@ class RateLimitMiddleware:
     """
     Sliding-window rate limiter using atomic Redis INCR + EXPIRE.
 
-    FIX HIGH-2: Identifier is now the authenticated user_id (set on request
-    by the DRF auth backend) for authenticated requests, or the real client IP
-    for unauthenticated ones.  This eliminates the collision where all JWT
-    tokens shared the same bucket because the first 33 base64 chars of an
-    RS256 header are identical.
+    FIX HIGH-2 (corrected): The original fix assumed `request.user` would be
+    populated by the time this middleware runs. It never is — DRF's
+    JWTAuthentication executes inside the view (APIView.initialize_request),
+    which is after every middleware's pre-get_response() code has already
+    run, and this project does not install Django's session-based
+    AuthenticationMiddleware. As a result the previous "fix" silently
+    bucketed every request — authenticated or not — by IP, which was
+    validated live during audit (two different authenticated users sharing
+    one Redis counter for the same endpoint).
+    #
+    # The corrected identifier does a lightweight, signature-verified peek
+    # at the bearer token (apps.core.authentication.peek_authenticated_user_id)
+    # to recover the subject claim before falling back to IP. This is safe:
+    # an attacker who can't produce a validly-signed token for a given
+    # subject can't cause requests to land in that subject's bucket, and a
+    # forged/expired/garbage token simply falls back to IP-based limiting
+    # exactly like an unauthenticated request would.
 
     FIX CRIT-2: The underlying `atomic_rate_limit()` uses a Redis pipeline
     (INCR + EXPIRE in one round-trip) instead of the original
@@ -101,12 +113,14 @@ class RateLimitMiddleware:
         return (300, 60)
 
     def _get_identifier(self, request: HttpRequest) -> str:
-        # FIX HIGH-2: prefer authenticated user_id; fall back to real IP.
-        # request.user is populated by DRF auth before this middleware runs
-        # only if Django auth middleware is present.  We do a safe check here.
-        user = getattr(request, "user", None)
-        if user and hasattr(user, "id") and getattr(user, "is_authenticated", False):
-            return f"uid:{user.id}"
+        # FIX HIGH-2 (corrected): peek the bearer token ourselves — DRF
+        # authentication has not run yet at this point in the request
+        # lifecycle, so request.user is never populated here.
+        from apps.core.authentication import peek_authenticated_user_id
+
+        user_id = peek_authenticated_user_id(request)
+        if user_id:
+            return f"uid:{user_id}"
 
         from apps.core.utils import get_client_ip
         return f"ip:{get_client_ip(request)}"
@@ -178,10 +192,13 @@ class AuditLogMiddleware:
             if not request.path.startswith("/api/v1/auth/sessions"):
                 return
 
-        user_id = None
-        user = getattr(request, "user", None)
-        if user and hasattr(user, "id"):
-            user_id = str(user.id)
+        # Same root cause as the FIX HIGH-2 correction above: request.user is
+        # never populated at middleware time (DRF auth runs later, inside the
+        # view), so this previously always logged user_id=None for every
+        # authenticated request. Peek the bearer token the same way.
+        from apps.core.authentication import peek_authenticated_user_id
+
+        user_id = peek_authenticated_user_id(request)
 
         try:
             from apps.audit.tasks import write_audit_log

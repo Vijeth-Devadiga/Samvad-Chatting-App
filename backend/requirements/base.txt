@@ -1,19 +1,39 @@
-Django==5.1.4
-djangorestframework==3.15.2
-psycopg2-binary==2.9.10
-channels==4.2.0
-channels_redis==4.2.1
-daphne==4.1.2
-celery==5.4.0
-redis==5.2.1
-django-redis==5.4.0
-PyJWT==2.10.1
-cryptography==44.0.0
-django-cors-headers==4.6.0
+# Django
+Django==6.0.7
+djangorestframework==3.17.1
+django-filter==25.2
+
+# Database
+psycopg==3.2.12
+
+# Async
+channels==4.3.1
+channels-redis==4.3.0
+daphne==4.2.2
+
+# Cache & Tasks
+celery==5.5.3
+redis==6.2.0
+django-redis==6.0.0
+
+# Security
+PyJWT==2.13.0
+cryptography==48.0.1
+django-cors-headers==4.9.0
+
+# Files
 python-magic==0.4.27
-Pillow==11.0.0
-django-filter==24.3
+Pillow==12.3.0
+clamd==1.0.2
+
+# Configuration
+python-dotenv==1.2.2
+
+# AWS
+boto3==1.40.0
+
+# Utilities
+phonenumbers==9.0.12
+
+# Server
 gunicorn==23.0.0
-python-dotenv==1.0.1
-boto3==1.35.97
-phonenumbers==8.13.52

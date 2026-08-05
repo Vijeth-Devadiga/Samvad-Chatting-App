@@ -3,11 +3,7 @@ import { create } from "zustand";
 export type ActiveModal = "newChat" | "newGroup" | "mediaViewer" | null;
 export type Theme = "light" | "dark" | "system";
 export type ConnectionState =
-  | "connecting"
-  | "connected"
-  | "reconnecting"
-  | "disconnected"
-  | "failed";
+  "connecting" | "connected" | "reconnecting" | "disconnected" | "failed";
 
 interface UIState {
   activeModal: ActiveModal;

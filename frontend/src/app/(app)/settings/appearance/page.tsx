@@ -3,7 +3,11 @@
 import { useUiStore, type Theme } from "@/stores/uiStore";
 
 const THEMES: { value: Theme; label: string; description: string }[] = [
-  { value: "system", label: "System", description: "Follows your device setting" },
+  {
+    value: "system",
+    label: "System",
+    description: "Follows your device setting",
+  },
   { value: "light", label: "Light", description: "Always light" },
   { value: "dark", label: "Dark", description: "Always dark" },
 ];
@@ -47,7 +51,9 @@ export default function AppearanceSettingsPage() {
                 className="accent-primary"
               />
               <div>
-                <p className="text-sm font-medium text-text-primary">{t.label}</p>
+                <p className="text-sm font-medium text-text-primary">
+                  {t.label}
+                </p>
                 <p className="text-xs text-text-secondary">{t.description}</p>
               </div>
             </label>

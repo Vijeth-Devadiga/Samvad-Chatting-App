@@ -7,10 +7,7 @@ interface SkeletonProps {
 export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
-      className={cn(
-        "animate-pulse rounded-md bg-text-secondary/20",
-        className,
-      )}
+      className={cn("animate-pulse rounded-md bg-text-secondary/20", className)}
     />
   );
 }
@@ -39,14 +36,15 @@ export function ConversationListSkeleton() {
 export function MessageListSkeleton() {
   const pattern = ["left", "left", "left", "right", "right"] as const;
   return (
-    <div aria-busy="true" aria-label="Loading messages" className="space-y-3 p-4">
+    <div
+      aria-busy="true"
+      aria-label="Loading messages"
+      className="space-y-3 p-4"
+    >
       {pattern.map((side, i) => (
         <div
           key={i}
-          className={cn(
-            "flex gap-2",
-            side === "right" && "flex-row-reverse",
-          )}
+          className={cn("flex gap-2", side === "right" && "flex-row-reverse")}
         >
           {side === "left" && (
             <Skeleton className="h-8 w-8 shrink-0 rounded-full" />

@@ -4,11 +4,9 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type { components } from "@/types/api.gen";
-import {
-  getConversation,
-  updateMembership,
-} from "@/lib/api/conversations";
+import { getConversation, updateMembership } from "@/lib/api/conversations";
 import { apiClient } from "@/lib/api/client";
+import { useAuthStore } from "@/stores/authStore";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { MessageList } from "@/components/chat/MessageList";
 import { MessageInput } from "@/components/chat/MessageInput";
@@ -26,6 +24,7 @@ interface ChatViewProps {
 export function ChatView({ conversationId }: ChatViewProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const myUserId = useAuthStore((s) => s.user?.id) ?? "";
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editTarget, setEditTarget] = useState<Message | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Message | null>(null);
@@ -88,22 +87,42 @@ export function ChatView({ conversationId }: ChatViewProps) {
   });
 
   /**
-   * FIX #9 — leaveOrDelete was UI-only (no API call).
-   * DELETE /conversations/{id}/membership leaves a group or deletes a private
-   * conversation for self only.
+   * FIX QA-D28 (post-QA-pass correction): the backend has no generic
+   * "leave or delete this conversation for me" endpoint at
+   * "/conversations/{id}/membership" (or anywhere else) -- confirmed via a
+   * full read of apps/conversations/urls.py. This routes to the two real
+   * capabilities that actually exist, per conversation type:
+   *   - group: DELETE /groups/{id}/members/{my_user_id} (self-removal),
+   *     which has always worked correctly.
+   *   - private: there is no hard-delete/hide capability on the backend at
+   *     all for a private conversation. `archived: true` via the real
+   *     PATCH /conversations/{id}/settings endpoint is the closest actual
+   *     capability (removes it from the default/active list view) and is
+   *     used here as a deliberately-weaker substitute -- it does not
+   *     delete anything, and the conversation reappears if the other
+   *     party sends a new message. If a true "delete for me" is a wanted
+   *     feature for private conversations, it needs a new backend
+   *     endpoint (see qa_report.md).
    */
   const leaveOrDeleteMutation = useMutation({
-    mutationFn: () =>
-      apiClient.DELETE("/conversations/{id}/membership", {
-        params: { path: { id: conversationId } },
-      }),
+    mutationFn: async () => {
+      if (conversation?.type === "group") {
+        await apiClient.DELETE("/groups/{id}/members/{user_id}", {
+          params: { path: { id: conversationId, user_id: myUserId } },
+        });
+      } else {
+        await updateMembership(conversationId, { is_archived: true });
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["conversations", "list"] });
-      queryClient.removeQueries({ queryKey: ["conversations", "detail", conversationId] });
+      queryClient.removeQueries({
+        queryKey: ["conversations", "detail", conversationId],
+      });
       queryClient.removeQueries({ queryKey: ["messages", conversationId] });
       setShowLeaveConfirm(false);
       toast.success(
-        conversation?.type === "group" ? "Left group" : "Conversation deleted",
+        conversation?.type === "group" ? "Left group" : "Conversation archived",
       );
       router.replace("/");
     },
@@ -111,7 +130,7 @@ export function ChatView({ conversationId }: ChatViewProps) {
       toast.error(
         conversation?.type === "group"
           ? "Failed to leave group."
-          : "Failed to delete conversation.",
+          : "Failed to archive conversation.",
       ),
   });
 
@@ -129,7 +148,9 @@ export function ChatView({ conversationId }: ChatViewProps) {
     <div className="flex h-full flex-1 flex-col bg-bg-chat">
       <ChatHeader
         conversation={conversation}
-        onSearchToggle={() => {/* TODO: in-chat search panel */}}
+        onSearchToggle={() => {
+          /* TODO: in-chat search panel */
+        }}
         onViewMedia={() => toast.info("Media gallery coming soon")}
         onMuteToggle={() => muteMutation.mutate(!conversation.is_muted)}
         onArchiveToggle={() =>

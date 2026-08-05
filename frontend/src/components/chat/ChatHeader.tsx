@@ -1,13 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  Phone,
-  Video,
-  Search,
-  MoreVertical,
-} from "lucide-react";
+import { ArrowLeft, Phone, Video, Search, MoreVertical } from "lucide-react";
 import type { components } from "@/types/api.gen";
 import { Avatar } from "@/components/ui/Avatar";
 import { formatLastSeen } from "@/lib/dateFormat";
@@ -48,10 +42,11 @@ export function ChatHeader({
   // For private chats, show online/last-seen status of the other user
   const otherId = conv.other_user?.id;
   const isOtherOnline = otherId ? onlineUsers.has(otherId) : false;
-  const lastSeen = otherId ? lastSeenByUser[otherId] ?? null : null;
+  const lastSeen = otherId ? (lastSeenByUser[otherId] ?? null) : null;
 
   function statusText(): string {
-    if (conv.type === "group") return `${conv.group?.member_count ?? ""} members`.trim();
+    if (conv.type === "group")
+      return `${conv.group?.member_count ?? ""} members`.trim();
     if (isOtherOnline) return "Online";
     if (lastSeen) return formatLastSeen(lastSeen);
     return "";
@@ -140,7 +135,9 @@ export function ChatHeader({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onViewMedia}>View media</DropdownMenuItem>
+            <DropdownMenuItem onClick={onViewMedia}>
+              View media
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={onMuteToggle}>
               {conv.is_muted ? "Unmute notifications" : "Mute notifications"}
             </DropdownMenuItem>

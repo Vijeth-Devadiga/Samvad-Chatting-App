@@ -1,10 +1,11 @@
 """Authentication URL routes."""
-app_name = "auth"
 from django.urls import path
 from .views import (
     RegisterView, LoginView, VerifyOTPView, TokenRefreshView,
     WSTicketView, LogoutView, LogoutAllView, SessionListView, SessionRevokeView,
 )
+
+app_name = "auth"
 
 urlpatterns = [
     path("register",           RegisterView.as_view(),      name="register"),

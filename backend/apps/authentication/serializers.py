@@ -4,7 +4,6 @@ FIX MED-8: DeviceInfoSerializer now requires stable_token (UUID4) instead of
 using device_name as the identity key.
 """
 from __future__ import annotations
-import uuid
 from rest_framework import serializers
 from apps.core.utils import validate_e164
 
@@ -93,6 +92,12 @@ def serialize_user_profile(
     elif viewer is not None:
         data["is_contact"]    = Contact.objects.filter(owner=viewer, contact_user=user).exists()
         data["is_blocked_by_me"] = Block.objects.filter(blocker=viewer, blocked=user).exists()
+        # FIX MED-9 (post-audit correction): this was previously hardcoded to
+        # False above and never overwritten, so the API could never report
+        # that the *viewed* user has blocked the viewer — confirmed live
+        # during audit (GET /users/{id} on a user who had blocked the viewer
+        # still returned has_blocked_me: false). Compute it for real.
+        data["has_blocked_me"] = Block.objects.filter(blocker=user, blocked=viewer).exists()
     else:
         data["is_contact"] = False
 

@@ -6,9 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
  * local development where only one variable is set.
  */
 const API_BASE =
-  process.env.API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "";
+  process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 const REFRESH_ENDPOINT = `${API_BASE}/auth/token/refresh`;
 const PROFILE_ENDPOINT = `${API_BASE}/users/me`;
@@ -65,7 +63,9 @@ export async function POST(request: NextRequest) {
   // Validate the token before using it to fetch the profile.
   if (!tokenData.access_token) {
     return NextResponse.json(
-      { error: { code: "ERR-BFF-002", message: "Backend returned empty token" } },
+      {
+        error: { code: "ERR-BFF-002", message: "Backend returned empty token" },
+      },
       { status: 502 },
     );
   }

@@ -4,10 +4,8 @@ Health check endpoints (SRS §24.6) and JWKS endpoint (SRS §5.2.1).
 from __future__ import annotations
 
 import base64
-import json
 import logging
 
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from django.conf import settings
 from django.core.cache import cache

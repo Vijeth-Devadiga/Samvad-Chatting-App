@@ -31,7 +31,10 @@ export function OfflineBanner() {
 
   // Surface reconnecting state only after >5 s to avoid flicker on transient drops
   useEffect(() => {
-    if (connectionState === "reconnecting" || connectionState === "disconnected") {
+    if (
+      connectionState === "reconnecting" ||
+      connectionState === "disconnected"
+    ) {
       const timer = setTimeout(() => setShowReconnecting(true), 5_000);
       return () => clearTimeout(timer);
     } else {

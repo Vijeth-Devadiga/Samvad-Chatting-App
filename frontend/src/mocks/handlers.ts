@@ -89,7 +89,11 @@ const MESSAGES_PAGE_1 = [
   {
     id: "msg-0001",
     conversation_id: "aaaa0001-0000-0000-0000-000000000001",
-    sender: { id: OTHER_USER.id, full_name: OTHER_USER.full_name, avatar_thumb_url: null },
+    sender: {
+      id: OTHER_USER.id,
+      full_name: OTHER_USER.full_name,
+      avatar_thumb_url: null,
+    },
     type: "text",
     content: "Hey, how's it going?",
     delivery_status: null,
@@ -108,7 +112,11 @@ const MESSAGES_PAGE_1 = [
   {
     id: "msg-0000",
     conversation_id: "aaaa0001-0000-0000-0000-000000000001",
-    sender: { id: ME_USER.id, full_name: ME_USER.full_name, avatar_thumb_url: null },
+    sender: {
+      id: ME_USER.id,
+      full_name: ME_USER.full_name,
+      avatar_thumb_url: null,
+    },
     type: "text",
     content: "Hey Priya! Working on Samvad. You?",
     delivery_status: "read",
@@ -194,7 +202,10 @@ export const handlers = [
       token_type: "Bearer",
     }),
   ),
-  http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
+  http.post(
+    `${API}/auth/logout`,
+    () => new HttpResponse(null, { status: 204 }),
+  ),
   http.get(`${API}/auth/sessions`, () =>
     HttpResponse.json({
       sessions: [
@@ -228,9 +239,7 @@ export const handlers = [
       meta: { next_cursor: null, has_more: false, count: CONVERSATIONS.length },
     }),
   ),
-  http.post(`${API}/conversations`, () =>
-    HttpResponse.json(CONVERSATIONS[0]),
-  ),
+  http.post(`${API}/conversations`, () => HttpResponse.json(CONVERSATIONS[0])),
   http.get(`${API}/conversations/:id`, ({ params }) =>
     HttpResponse.json(
       CONVERSATIONS.find((c) => c.id === params.id) ?? CONVERSATIONS[0],
@@ -239,91 +248,128 @@ export const handlers = [
   http.get(`${API}/conversations/:id/messages`, () =>
     HttpResponse.json({
       items: MESSAGES_PAGE_1,
-      meta: { next_cursor: null, has_more: false, count: MESSAGES_PAGE_1.length },
+      meta: {
+        next_cursor: null,
+        has_more: false,
+        count: MESSAGES_PAGE_1.length,
+      },
     }),
   ),
-  http.post(`${API}/conversations/:id/messages`, async ({ request, params }) => {
-    const body = (await request.json()) as {
-      content?: string;
-      type: string;
-      idempotency_key: string;
-      client_timestamp: string;
-    };
-    return HttpResponse.json({
-      id: `msg-${Date.now()}`,
-      conversation_id: params.id,
-      sender: { id: ME_USER.id, full_name: ME_USER.full_name, avatar_thumb_url: null },
-      type: body.type,
-      content: body.content ?? null,
-      delivery_status: "sent",
-      is_edited: false,
-      is_deleted: false,
-      is_forwarded: false,
-      reactions: [],
-      reply_to: null,
-      media: null,
-      metadata: null,
-      lamport_clock: Date.now(),
-      created_at: new Date().toISOString(),
-      client_timestamp: body.client_timestamp,
-      expires_at: null,
-    });
-  }),
-  http.patch(`${API}/conversations/:id/messages/:msg_id`, async ({ request, params }) => {
-    const body = (await request.json()) as { content: string };
-    return HttpResponse.json({
-      id: params.msg_id,
-      conversation_id: params.id,
-      sender: { id: ME_USER.id, full_name: ME_USER.full_name, avatar_thumb_url: null },
-      type: "text",
-      content: body.content,
-      delivery_status: "sent",
-      is_edited: true,
-      is_deleted: false,
-      is_forwarded: false,
-      reactions: [],
-      reply_to: null,
-      media: null,
-      metadata: null,
-      lamport_clock: Date.now(),
-      created_at: new Date().toISOString(),
-      client_timestamp: new Date().toISOString(),
-      expires_at: null,
-    });
-  }),
-  http.delete(`${API}/conversations/:id/messages/:msg_id`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.post(
+    `${API}/conversations/:id/messages`,
+    async ({ request, params }) => {
+      const body = (await request.json()) as {
+        content?: string;
+        type: string;
+        idempotency_key: string;
+        client_timestamp: string;
+      };
+      return HttpResponse.json({
+        id: `msg-${Date.now()}`,
+        conversation_id: params.id,
+        sender: {
+          id: ME_USER.id,
+          full_name: ME_USER.full_name,
+          avatar_thumb_url: null,
+        },
+        type: body.type,
+        content: body.content ?? null,
+        delivery_status: "sent",
+        is_edited: false,
+        is_deleted: false,
+        is_forwarded: false,
+        reactions: [],
+        reply_to: null,
+        media: null,
+        metadata: null,
+        lamport_clock: Date.now(),
+        created_at: new Date().toISOString(),
+        client_timestamp: body.client_timestamp,
+        expires_at: null,
+      });
+    },
+  ),
+  http.patch(
+    `${API}/conversations/:id/messages/:msg_id`,
+    async ({ request, params }) => {
+      const body = (await request.json()) as { content: string };
+      return HttpResponse.json({
+        id: params.msg_id,
+        conversation_id: params.id,
+        sender: {
+          id: ME_USER.id,
+          full_name: ME_USER.full_name,
+          avatar_thumb_url: null,
+        },
+        type: "text",
+        content: body.content,
+        delivery_status: "sent",
+        is_edited: true,
+        is_deleted: false,
+        is_forwarded: false,
+        reactions: [],
+        reply_to: null,
+        media: null,
+        metadata: null,
+        lamport_clock: Date.now(),
+        created_at: new Date().toISOString(),
+        client_timestamp: new Date().toISOString(),
+        expires_at: null,
+      });
+    },
+  ),
+  http.delete(
+    `${API}/conversations/:id/messages/:msg_id`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
   http.post(`${API}/conversations/:id/messages/:msg_id/react`, () =>
-    HttpResponse.json({ message_id: "msg-0001", reactions: [{ emoji: "👍", count: 1, reacted_by_me: true }] }),
+    HttpResponse.json({
+      message_id: "msg-0001",
+      reactions: [{ emoji: "👍", count: 1, reacted_by_me: true }],
+    }),
   ),
-  http.delete(`${API}/conversations/:id/messages/:msg_id/react`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/conversations/:id/messages/:msg_id/react`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
   http.post(`${API}/conversations/:id/messages/:msg_id/pin`, () =>
     HttpResponse.json({ message_id: "msg-0001", conversation_id: "aaaa0001" }),
   ),
-  http.delete(`${API}/conversations/:id/messages/:msg_id/pin`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/conversations/:id/messages/:msg_id/pin`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
-  http.patch(`${API}/conversations/:id/membership`, async ({ request, params }) => {
-    const body = (await request.json()) as Record<string, unknown>;
-    return HttpResponse.json({
-      conversation_id: params.id,
-      ...body,
-    });
-  }),
+  http.patch(
+    `${API}/conversations/:id/membership`,
+    async ({ request, params }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({
+        conversation_id: params.id,
+        ...body,
+      });
+    },
+  ),
   http.get(`${API}/conversations/:id/pinned`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
   http.get(`${API}/conversations/:id/media`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
-  http.post(`${API}/conversations/:id/read`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.post(
+    `${API}/conversations/:id/read`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
   http.get(`${API}/conversations/:id/search`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
 
   // Contacts
@@ -344,8 +390,9 @@ export const handlers = [
     const body = (await request.json()) as { nickname: string | null };
     return HttpResponse.json({ nickname: body.nickname });
   }),
-  http.delete(`${API}/contacts/:contact_user_id`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/contacts/:contact_user_id`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
   http.post(`${API}/contacts/discover`, async ({ request }) => {
     const body = (await request.json()) as { identifier: string };
@@ -355,13 +402,18 @@ export const handlers = [
     return new HttpResponse(null, { status: 404 });
   }),
   http.get(`${API}/contacts/blocked`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
-  http.post(`${API}/contacts/block`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.post(
+    `${API}/contacts/block`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
-  http.delete(`${API}/contacts/block/:user_id`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.delete(
+    `${API}/contacts/block/:user_id`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
 
   // Groups
@@ -418,10 +470,15 @@ export const handlers = [
     HttpResponse.json({ group: { name: "Namma Auto Dev", member_count: 3 } }),
   ),
   http.post(`${API}/groups/join/:token`, () =>
-    HttpResponse.json({ conversation_id: "aaaa0002-0000-0000-0000-000000000002" }),
+    HttpResponse.json({
+      conversation_id: "aaaa0002-0000-0000-0000-000000000002",
+    }),
   ),
   http.get(`${API}/groups/:id/invite-link`, () =>
-    HttpResponse.json({ token: "mock-token-abc123", url: "https://samvad.example.com/join/mock-token-abc123" }),
+    HttpResponse.json({
+      token: "mock-token-abc123",
+      url: "https://samvad.example.com/join/mock-token-abc123",
+    }),
   ),
 
   // Media
@@ -443,22 +500,28 @@ export const handlers = [
 
   // Notifications
   http.get(`${API}/notifications`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
-  http.post(`${API}/notifications/read-all`, () =>
-    new HttpResponse(null, { status: 204 }),
+  http.post(
+    `${API}/notifications/read-all`,
+    () => new HttpResponse(null, { status: 204 }),
   ),
-  http.post(`${API}/notifications/push/subscribe`, () =>
-    new HttpResponse(null, { status: 201 }),
+  http.post(
+    `${API}/notifications/push/subscribe`,
+    () => new HttpResponse(null, { status: 201 }),
   ),
 
   // Search
   http.get(`${API}/search`, () =>
-    HttpResponse.json({ items: [], meta: { next_cursor: null, has_more: false, count: 0 } }),
+    HttpResponse.json({
+      items: [],
+      meta: { next_cursor: null, has_more: false, count: 0 },
+    }),
   ),
 
   // Reports
-  http.post(`${API}/reports`, () =>
-    new HttpResponse(null, { status: 201 }),
-  ),
+  http.post(`${API}/reports`, () => new HttpResponse(null, { status: 201 })),
 ];

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.conf import settings
 from apps.accounts.models import User, UserProfile, Device
-from apps.authentication.models import OTPRequest, RefreshToken
+from apps.authentication.models import OTPRequest
 from apps.privacy.models import PrivacySettings
 from apps.core.utils import generate_otp, hash_otp, verify_otp_hash, utcnow, atomic_rate_limit
 
@@ -76,7 +76,8 @@ class TestOTPUtils(TestCase):
         otp, phone, ts = "123456", "+14155551234", "2024-01-01T00:00:00+00:00"
         h = hash_otp(otp, phone, ts)
         # Verify the message format uses pipe — colons in ISO timestamps are safe
-        import hmac, hashlib
+        import hmac
+        import hashlib
         expected = hmac.new(
             settings.OTP_SECRET.encode(),
             f"{otp}|{phone}|{ts}".encode(),
@@ -201,7 +202,7 @@ class TestJWTAuthentication(TestCase):
     def test_family_revocation_sets_user_revoked_at(self):
         """FIX HIGH-3: Family revoke stamps per-user revocation time in Redis."""
         from apps.authentication.services import issue_token_pair, rotate_refresh_token
-        from apps.core.authentication import get_user_revoked_at, set_user_revoked_at
+        from apps.core.authentication import get_user_revoked_at
         from apps.core.exceptions import TokenRevokedError
         _, refresh = issue_token_pair(self.user, self.device)
         rotate_refresh_token(refresh, "127.0.0.1")

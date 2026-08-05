@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChatView } from "@/components/chat/ChatView";
 
 interface ChatPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -30,12 +30,30 @@ function isValidConversationId(id: string): boolean {
 export async function generateMetadata({
   params,
 }: ChatPageProps): Promise<Metadata> {
-  if (!isValidConversationId(params.id)) return { title: "Not Found" };
+  const { id } = await params;
+  if (!isValidConversationId(id)) return { title: "Not Found" };
   return { title: "Chat" };
 }
 
-export default function ChatPage({ params }: ChatPageProps) {
-  if (!isValidConversationId(params.id)) {
+/**
+ * FIX QA-D35 (post-QA-pass correction, critical): `params` was destructured
+ * and read synchronously (`params.id`) -- Next.js 15+ made route `params`
+ * (and `searchParams`) asynchronous (a Promise), as part of its "Dynamic
+ * APIs are Asynchronous" migration. This codebase was upgraded from Next
+ * 14 to Next 16 as part of a dependency-CVE remediation pass, and this
+ * call site (along with src/app/join/[token]/page.tsx) was missed. The
+ * practical effect, confirmed live via Playwright: `params.id` was
+ * `undefined` on every single chat page visit (reading `.id` off a
+ * pending Promise object), `isValidConversationId(undefined)` failed the
+ * regex test, and `notFound()` fired unconditionally -- every
+ * conversation, freshly created or not, rendered a 404 instead of the
+ * chat view. This is, in effect, "you can never actually open a
+ * conversation," on top of (and independent from) the send-message path
+ * fix elsewhere in this pass.
+ */
+export default async function ChatPage({ params }: ChatPageProps) {
+  const { id } = await params;
+  if (!isValidConversationId(id)) {
     // Renders the nearest not-found.tsx with a 404 status.
     notFound();
   }
@@ -49,5 +67,5 @@ export default function ChatPage({ params }: ChatPageProps) {
   // example, showing a "replying to" banner for a message in a chat you no
   // longer have open, or saving conversation A's unsent draft text over
   // conversation B's actual draft.
-  return <ChatView key={params.id} conversationId={params.id} />;
+  return <ChatView key={id} conversationId={id} />;
 }

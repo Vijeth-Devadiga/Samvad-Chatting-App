@@ -66,7 +66,34 @@ const authMiddleware: Middleware = {
   },
 };
 
-export const apiClient = createClient<paths>({ baseUrl: env.apiBaseUrl });
+/**
+ * FIX QA-D39 (post-QA-pass correction, critical): `credentials: "include"`
+ * was never passed to createClient() -- fetch's default credentials mode is
+ * "same-origin", and this client's baseUrl (env.apiBaseUrl) points at the
+ * backend's own origin, which is a *different* origin than the frontend in
+ * every real deployment (different port in dev, typically a different
+ * subdomain in production). Confirmed live via Playwright: immediately
+ * after a fully successful registration -- whose response demonstrably
+ * included a valid `Set-Cookie: samvad_refresh=...` header with correct
+ * attributes -- the browser's cookie jar was completely empty for both the
+ * frontend and backend origins. The browser was silently discarding the
+ * cookie because the request that received it wasn't opted into
+ * cross-origin credentials.
+ *
+ * Practical impact: the HttpOnly refresh cookie was *never* actually
+ * stored, for any user, ever. This didn't block first use of the app
+ * (the access token from the login/register response is still held
+ * in-memory), but it meant every page reload, new tab, or browser restart
+ * logged the user out completely -- the elaborate silent-refresh machinery
+ * this codebase clearly intends to have (AuthBootstrap.tsx, the
+ * /api/auth/bootstrap BFF route, silentRefresh() below) could never
+ * actually work, because the cookie it depends on was never stored in the
+ * first place.
+ */
+export const apiClient = createClient<paths>({
+  baseUrl: env.apiBaseUrl,
+  credentials: "include",
+});
 apiClient.use(authMiddleware);
 
 /**

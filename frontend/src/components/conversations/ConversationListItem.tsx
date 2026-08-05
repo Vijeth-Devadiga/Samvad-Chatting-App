@@ -29,8 +29,7 @@ export function ConversationListItem({
   const { user } = useAuthStore();
 
   const hasUnread = conv.unread_count > 0;
-  const isSentByMe =
-    conv.last_message?.sender_id === user?.id;
+  const isSentByMe = conv.last_message?.sender_id === user?.id;
 
   return (
     <button

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useRef,
-  useState,
-  useCallback,
-  useEffect,
-  KeyboardEvent,
-} from "react";
+import { useRef, useState, useCallback, useEffect, KeyboardEvent } from "react";
 import {
   Paperclip,
   SendHorizontal,
@@ -15,7 +9,11 @@ import {
   Pencil,
   Reply,
 } from "lucide-react";
-import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { v4 as uuidv4 } from "uuid";
 import type { components } from "@/types/api.gen";
 import { sendMessage, editMessage } from "@/lib/api/conversations";
@@ -160,6 +158,7 @@ export function MessageInput({
       const tempMessage: Message = {
         id: `temp-${idempotencyKey}`,
         conversation_id: conversationId,
+        sender_id: user!.id,
         sender: {
           id: user!.id,
           full_name: user!.full_name,
@@ -285,7 +284,16 @@ export function MessageInput({
     setText("");
     clearDraft(conversationId);
     textareaRef.current?.focus();
-  }, [text, editTarget, replyTo, stopTyping, editMutation, sendMutation, clearDraft, conversationId]);
+  }, [
+    text,
+    editTarget,
+    replyTo,
+    stopTyping,
+    editMutation,
+    sendMutation,
+    clearDraft,
+    conversationId,
+  ]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -311,8 +319,12 @@ export function MessageInput({
         <div className="flex items-center gap-2 border-l-4 border-primary bg-bg-app px-4 py-2 text-sm">
           <Reply className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-primary">{replyTo.sender.full_name}</p>
-            <p className="truncate text-text-secondary">{replyTo.content ?? ""}</p>
+            <p className="font-semibold text-primary">
+              {replyTo.sender.full_name}
+            </p>
+            <p className="truncate text-text-secondary">
+              {replyTo.content ?? ""}
+            </p>
           </div>
           <button
             type="button"
@@ -328,7 +340,10 @@ export function MessageInput({
       {/* Edit banner */}
       {editTarget && (
         <div className="flex items-center gap-2 border-l-4 border-warning bg-bg-app px-4 py-2 text-sm">
-          <Pencil className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <Pencil
+            className="h-4 w-4 shrink-0 text-warning"
+            aria-hidden="true"
+          />
           <p className="flex-1 font-semibold text-warning">Editing message</p>
           <button
             type="button"

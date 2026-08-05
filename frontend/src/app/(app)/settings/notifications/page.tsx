@@ -24,7 +24,9 @@ export default function NotificationsSettingsPage() {
       if (enabled) {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          toast.info("Push notifications blocked. Please allow them in browser settings.");
+          toast.info(
+            "Push notifications blocked. Please allow them in browser settings.",
+          );
           setLoading(false);
           return;
         }
@@ -54,7 +56,9 @@ export default function NotificationsSettingsPage() {
       <div className="rounded-panel bg-bg-panel p-4 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-text-primary">Push notifications</p>
+            <p className="text-sm font-medium text-text-primary">
+              Push notifications
+            </p>
             <p className="text-xs text-text-secondary">
               Receive notifications when you&apos;re not in the app.
             </p>

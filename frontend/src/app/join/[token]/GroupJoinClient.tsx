@@ -14,7 +14,11 @@ export function GroupJoinClient({ token }: { token: string }) {
   const router = useRouter();
 
   // previewGroupInvite returns GroupPreview directly (per OpenAPI spec schema)
-  const { data: preview, isLoading, isError } = useQuery({
+  const {
+    data: preview,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["group-invite", token],
     queryFn: () => previewGroupInvite(token),
   });

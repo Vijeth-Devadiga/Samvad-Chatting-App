@@ -56,11 +56,11 @@ function escapeHtml(text: string): string {
  */
 function applyMarkdownLite(escaped: string): string {
   return escaped
-    .replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>")   // *bold*
-    .replace(/_([^_\n]+)_/g, "<em>$1</em>")             // _italic_
-    .replace(/~([^~\n]+)~/g, "<s>$1</s>")               // ~strikethrough~
-    .replace(/`([^`\n]+)`/g, "<code>$1</code>")         // `code`
-    .replace(/\n/g, "<br>");                             // newline → <br>
+    .replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>") // *bold*
+    .replace(/_([^_\n]+)_/g, "<em>$1</em>") // _italic_
+    .replace(/~([^~\n]+)~/g, "<s>$1</s>") // ~strikethrough~
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>") // `code`
+    .replace(/\n/g, "<br>"); // newline → <br>
 }
 
 // ---------------------------------------------------------------------------
@@ -113,6 +113,30 @@ function restoreUrls(html: string, urls: string[]): string {
 }
 
 // ---------------------------------------------------------------------------
+/**
+ * FIX QA-D38 (post-QA-pass correction, critical): DOMPurify was previously
+ * loaded via a runtime `require("dompurify")` call inside
+ * parseMessageContent(), specifically to dodge an ESM/CJS interop issue
+ * under Next 14's webpack dev server. That workaround itself broke under
+ * Next 16's dev bundler (Turbopack, now the default for `next dev`) --
+ * confirmed live via Playwright: `require("dompurify").default` was
+ * `undefined` in the browser, so every single sent-or-received message
+ * crashed the render with "Cannot read properties of undefined (reading
+ * 'sanitize')". The regression traces back to the same Next 14->16
+ * dependency-CVE upgrade as the async-params bug elsewhere in this pass.
+ *
+ * A normal static ESM import is both simpler and more robust here: Next's
+ * bundler (webpack or Turbopack) handles the CJS/ESM interop correctly for
+ * a real `import` statement -- it's specifically *runtime* `require()`
+ * calls inside client bundles that are fragile across bundler versions.
+ * DOMPurify's package is safe to import at module scope in SSR (it
+ * self-detects the absence of `window` and stays inert until actually
+ * called), so this doesn't reintroduce the SSR issue FIX #18 originally
+ * addressed -- parseMessageContent() still only *calls* `.sanitize()`
+ * behind the existing `typeof window === "undefined"` guard below.
+ */
+import DOMPurify from "dompurify";
+
 // Step 4: DOMPurify sanitisation + public API
 // ---------------------------------------------------------------------------
 
@@ -148,10 +172,6 @@ export function parseMessageContent(raw: string): string {
   if (typeof window === "undefined") return withLinks;
 
   // In the browser, run DOMPurify as a final XSS gate.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { default: DOMPurify } = require("dompurify") as {
-    default: { sanitize: (html: string, config: object) => string };
-  };
   return DOMPurify.sanitize(withLinks, DOMPURIFY_CONFIG);
 }
 

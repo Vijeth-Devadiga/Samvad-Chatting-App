@@ -185,7 +185,6 @@ class TestMessageFromStrangers(TestCase):
         carol_ps.save()
         from apps.conversations.services import get_or_create_private_conversation
         # Temporarily allow for conversation creation, then set block
-        from apps.privacy.models import PrivacySettings
         carol_ps.message_from_strangers = "allow"
         carol_ps.save()
         self.conv, _ = get_or_create_private_conversation(self.alice, self.carol)
@@ -219,7 +218,6 @@ class TestDisappearingTTLValidation(TestCase):
         self.conv, _ = get_or_create_private_conversation(self.alice, self.bob)
 
     def test_valid_ttl_accepted(self):
-        from apps.conversations.services import VALID_DISAPPEARING_TTLS
         from apps.conversations.models import ConversationMembership
         m = ConversationMembership.objects.get(conversation=self.conv, user=self.alice)
         m.disappearing_ttl_seconds = 3600

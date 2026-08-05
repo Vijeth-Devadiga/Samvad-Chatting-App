@@ -14,7 +14,6 @@ Fixes applied:
 """
 from __future__ import annotations
 import logging
-import uuid
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -286,13 +285,26 @@ def _enforce_message_from_strangers(conversation: Conversation, sender) -> None:
 # ---------------------------------------------------------------------------
 
 @transaction.atomic
-def edit_message(message_id: str, sender, new_content: str) -> Message:
-    """Edit a text message within the edit window (SRS §9.2)."""
+def edit_message(message_id: str, sender, new_content: str, conversation_id: str | None = None) -> Message:
+    """
+    Edit a text message within the edit window (SRS §9.2).
+
+    FIX LOW-3 (post-audit correction): the `sender=sender` filter already
+    prevented editing anyone else's message, so this was never an
+    authorization bypass — but the view accepted a separate conv_id in the
+    URL that was never actually checked against the message's real
+    conversation. Passing conversation_id here makes that URL segment mean
+    what it appears to mean, instead of silently being ignored.
+    """
     from django.conf import settings
     from datetime import timedelta
 
+    lookup = {"id": message_id, "sender": sender}
+    if conversation_id is not None:
+        lookup["conversation_id"] = conversation_id
+
     try:
-        msg = Message.objects.select_for_update().get(id=message_id, sender=sender)
+        msg = Message.objects.select_for_update().get(**lookup)
     except Message.DoesNotExist:
         raise MessageNotFoundError()
 
@@ -317,7 +329,7 @@ def edit_message(message_id: str, sender, new_content: str) -> Message:
 
 
 @transaction.atomic
-def delete_message(message_id: str, sender, for_everyone: bool) -> Message:
+def delete_message(message_id: str, sender, for_everyone: bool, conversation_id: str | None = None) -> Message:
     """
     Delete a message (SRS §9.3).
 
@@ -325,13 +337,20 @@ def delete_message(message_id: str, sender, for_everyone: bool) -> Message:
     (local delete).  This event is NOT broadcast to the conversation group —
     other members must not learn that the sender deleted the message locally.
 
+    FIX LOW-3 (post-audit correction): see edit_message() — same
+    URL/conv_id-not-actually-checked inconsistency, closed the same way.
+
     Returns the message so the view can decide whether to broadcast.
     """
     from django.conf import settings
     from datetime import timedelta
 
+    lookup = {"id": message_id, "sender": sender}
+    if conversation_id is not None:
+        lookup["conversation_id"] = conversation_id
+
     try:
-        msg = Message.objects.select_for_update().get(id=message_id, sender=sender)
+        msg = Message.objects.select_for_update().get(**lookup)
     except Message.DoesNotExist:
         raise MessageNotFoundError()
 
@@ -358,10 +377,21 @@ def delete_message(message_id: str, sender, for_everyone: bool) -> Message:
 # ---------------------------------------------------------------------------
 
 @transaction.atomic
-def toggle_reaction(message_id: str, user, emoji: str) -> dict:
-    """Add or toggle a reaction (SRS §9.6)."""
+def toggle_reaction(message_id: str, user, emoji: str, conversation_id: str | None = None) -> dict:
+    """
+    Add or toggle a reaction (SRS §9.6).
+
+    FIX LOW-3 (post-audit correction): same conv_id cross-check as
+    edit_message()/delete_message() — the membership check below already
+    made this safe regardless, but the URL's conv_id segment previously
+    meant nothing.
+    """
+    lookup = {"id": message_id}
+    if conversation_id is not None:
+        lookup["conversation_id"] = conversation_id
+
     try:
-        msg = Message.objects.get(id=message_id)
+        msg = Message.objects.get(**lookup)
     except Message.DoesNotExist:
         raise MessageNotFoundError()
 
@@ -384,12 +414,64 @@ def toggle_reaction(message_id: str, user, emoji: str) -> dict:
     return {"action": "added", "emoji": emoji}
 
 
+def remove_reaction(message_id: str, user, conversation_id: str | None = None) -> dict:
+    """
+    Remove the caller's own reaction from a message, if any (FIX QA-D3).
+    Idempotent: removing a reaction that doesn't exist is a no-op, not an
+    error — matches DELETE semantics used elsewhere in this API (e.g.
+    unpin_message) rather than raising 404 for "nothing to delete".
+    """
+    lookup = {"id": message_id}
+    if conversation_id is not None:
+        lookup["conversation_id"] = conversation_id
+
+    try:
+        msg = Message.objects.get(**lookup)
+    except Message.DoesNotExist:
+        raise MessageNotFoundError()
+
+    if not ConversationMembership.objects.filter(
+        conversation=msg.conversation, user=user, is_active=True
+    ).exists():
+        raise NotConversationMemberError()
+
+    existing = MessageReaction.objects.filter(message=msg, user=user).first()
+    if not existing:
+        return {"action": "noop", "emoji": None}
+
+    emoji = existing.emoji
+    existing.delete()
+    return {"action": "removed", "emoji": emoji}
+
+
 # ---------------------------------------------------------------------------
 # Read receipts
 # FIX CRIT-3: membership verification added.
 # ---------------------------------------------------------------------------
 
 @transaction.atomic
+def clear_conversation_history(conversation_id: str, user) -> None:
+    """
+    Clear the caller's own view of a conversation's message history (D26).
+
+    Self-only: sets a per-membership watermark (cleared_before_clock) so
+    every message up to "now" (in Lamport-clock terms) is hidden from this
+    member's own future listings, without touching the underlying rows or
+    affecting any other member's view at all -- mirrors how "delete for me"
+    on a single message (deleted_at) is also strictly self-scoped.
+    """
+    membership = get_conversation_for_user(conversation_id, user)
+    latest = (
+        Message.objects.filter(conversation_id=conversation_id)
+        .order_by("-lamport_clock")
+        .values_list("lamport_clock", flat=True)
+        .first()
+    )
+    if latest is not None:
+        membership.cleared_before_clock = latest
+        membership.save(update_fields=["cleared_before_clock"])
+
+
 def mark_messages_read(conversation_id: str, user, up_to_message_id: str) -> int:
     """
     Mark all unread messages up to (and including) up_to_message_id as read.

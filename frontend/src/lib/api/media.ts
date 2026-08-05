@@ -1,12 +1,7 @@
 import { apiClient, unwrap } from "@/lib/api/client";
 
 export type MediaType =
-  | "image"
-  | "video"
-  | "audio"
-  | "voice"
-  | "document"
-  | "avatar";
+  "image" | "video" | "audio" | "voice" | "document" | "avatar";
 
 /** POST /media/upload-url — get a presigned S3 PUT URL. */
 export async function getUploadUrl(params: {
@@ -44,7 +39,9 @@ export function uploadToS3(
       else reject(new Error(`S3 upload failed with status ${xhr.status}`));
     });
 
-    xhr.addEventListener("error", () => reject(new Error("S3 upload network error")));
+    xhr.addEventListener("error", () =>
+      reject(new Error("S3 upload network error")),
+    );
     xhr.addEventListener("abort", () => reject(new Error("S3 upload aborted")));
 
     xhr.send(file);

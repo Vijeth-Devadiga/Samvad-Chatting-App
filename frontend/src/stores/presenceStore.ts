@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-interface TypingUser {
+export interface TypingUser {
   userId: string;
   userName: string;
 }
@@ -46,14 +46,22 @@ export const usePresenceStore = create<PresenceState>((set) => ({
     set((state) => {
       const current = state.typingByConversation[conversationId] ?? [];
       const withoutUser = current.filter((u) => u.userId !== userId);
-      const next = isTyping ? [...withoutUser, { userId, userName }] : withoutUser;
+      const next = isTyping
+        ? [...withoutUser, { userId, userName }]
+        : withoutUser;
       return {
-        typingByConversation: { ...state.typingByConversation, [conversationId]: next },
+        typingByConversation: {
+          ...state.typingByConversation,
+          [conversationId]: next,
+        },
       };
     }),
 
   clearTypingForConversation: (conversationId) =>
     set((state) => ({
-      typingByConversation: { ...state.typingByConversation, [conversationId]: [] },
+      typingByConversation: {
+        ...state.typingByConversation,
+        [conversationId]: [],
+      },
     })),
 }));

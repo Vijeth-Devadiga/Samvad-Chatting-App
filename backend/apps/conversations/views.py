@@ -6,20 +6,21 @@ FIX MED-7: delete broadcasts only for for_everyone=True.
 """
 from __future__ import annotations
 import logging
-from django.db.models import Count, OuterRef, Q, Prefetch
+from django.db.models import Count, Prefetch
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.accounts.models import User
+from apps.core.utils import InvalidQueryParamError, parse_positive_int_param
 from apps.conversations.models import Conversation, ConversationMembership
 from apps.conversations.serializers import serialize_conversation_list, serialize_message
 from apps.conversations.services import (
-    VALID_DISAPPEARING_TTLS, delete_message, edit_message,
+    VALID_DISAPPEARING_TTLS, clear_conversation_history, delete_message, edit_message,
     get_conversation_for_user, get_or_create_private_conversation,
-    mark_messages_read, pin_message, send_message, toggle_reaction, unpin_message,
+    mark_messages_read, pin_message, remove_reaction, send_message, toggle_reaction, unpin_message,
 )
 from apps.core.exceptions import (
-    ConversationNotFoundError, MessageNotFoundError, NotConversationMemberError, UserNotFoundError,
+    ConversationNotFoundError, UserNotFoundError,
 )
 from apps.messaging.models import Message, MessageDelivery, PinnedMessage
 
@@ -148,23 +149,62 @@ class ConversationSettingsView(APIView):
         return Response({"ok": True})
 
 
+class ClearHistoryView(APIView):
+    """
+    POST /conversations/{id}/clear — clear the caller's own message history
+    for this conversation (self-only, does not affect other members).
+
+    FIX QA-D26 (post-QA-pass correction): the frontend has had a working
+    "Clear chat history" button calling this exact route since at least the
+    commit tagged "FIX #9" in ChatView.tsx's own comments -- that fix made
+    the button actually issue the API call instead of only clearing local
+    UI state, but the route it calls has never existed on the backend at
+    all until now.
+    """
+
+    def post(self, request, conv_id):
+        clear_conversation_history(conv_id, request.user)
+        return Response(status=204)
+
+
 class MessageListView(APIView):
     """GET /conversations/{id}/messages — paginated message history."""
 
     PAGE_SIZE = 50
 
     def get(self, request, conv_id):
-        get_conversation_for_user(conv_id, request.user)
+        membership = get_conversation_for_user(conv_id, request.user)
         before_clock = request.query_params.get("before_cursor")
-        limit = min(int(request.query_params.get("limit", self.PAGE_SIZE)), 100)
+        try:
+            limit = parse_positive_int_param(
+                request.query_params.get("limit"), default=self.PAGE_SIZE, max_value=100
+            )
+        except InvalidQueryParamError as exc:
+            return Response({"error": {"code": "ERR-VALIDATION", "message": str(exc), "details": {}, "request_id": request.request_id}}, status=400)
 
+        # FIX QA-D27 (post-QA-pass correction): `deleted_at` (set by
+        # delete_message(for_everyone=False), a.k.a. "delete for me") was
+        # previously written to the database but never checked by any
+        # query or serializer -- the message remained fully visible, with
+        # full content, to literally everyone including the sender who
+        # invoked "delete for me". Only the message's own sender can ever
+        # set deleted_at (see delete_message()'s `sender=sender` ownership
+        # filter), so the correct fix is to hide it from *that same
+        # sender's* own subsequent listings -- not from other members, who
+        # were never supposed to be affected by a local delete in the
+        # first place (see FIX MED-7 above).
         qs = (
             Message.objects
             .select_related("sender__profile", "reply_to__sender")
             .prefetch_related("media_attachments", "reactions")
             .filter(conversation_id=conv_id, deleted_for_all=False)
+            .exclude(deleted_at__isnull=False, sender=request.user)
             .order_by("-lamport_clock")
         )
+        # FIX QA-D26: hide everything at/before this member's "clear
+        # history" watermark, if they've ever cleared their view.
+        if membership.cleared_before_clock is not None:
+            qs = qs.filter(lamport_clock__gt=membership.cleared_before_clock)
         if before_clock:
             try:
                 qs = qs.filter(lamport_clock__lt=int(before_clock))
@@ -220,14 +260,14 @@ class MessageDetailView(APIView):
         new_content = request.data.get("content")
         if not new_content:
             return Response({"error": {"code": "ERR-VALIDATION", "message": "content required.", "details": {}, "request_id": request.request_id}}, status=400)
-        msg = edit_message(msg_id, request.user, new_content)
+        msg = edit_message(msg_id, request.user, new_content, conversation_id=conv_id)
         _broadcast_message_edit(msg)
         return Response(serialize_message(msg, request.user))
 
     def delete(self, request, conv_id, msg_id):
         get_conversation_for_user(conv_id, request.user)
         for_everyone = str(request.query_params.get("for_everyone", "false")).lower() == "true"
-        msg = delete_message(msg_id, request.user, for_everyone)
+        delete_message(msg_id, request.user, for_everyone, conversation_id=conv_id)
         # FIX MED-7: only broadcast if visible to everyone.
         if for_everyone:
             _broadcast_message_deleted(conv_id, msg_id)
@@ -235,14 +275,31 @@ class MessageDetailView(APIView):
 
 
 class ReactionView(APIView):
-    """POST /conversations/{id}/messages/{msg_id}/reactions."""
+    """
+    POST /conversations/{id}/messages/{msg_id}/reactions — add/toggle a reaction.
+    DELETE /conversations/{id}/messages/{msg_id}/reactions — remove own reaction.
+
+    FIX QA-D3 (post-QA-pass correction): the frontend's `removeReaction()`
+    has always called DELETE on this path; only POST was ever implemented.
+    POST-with-the-same-emoji already removes a reaction (see
+    services.toggle_reaction), but that requires the caller to know their
+    own current emoji, which `removeReaction()`'s signature doesn't take —
+    so a real DELETE is added here rather than pushing that requirement
+    back onto the frontend.
+    """
 
     def post(self, request, conv_id, msg_id):
         get_conversation_for_user(conv_id, request.user)
         emoji = request.data.get("emoji", "")
         if not emoji or len(emoji) > 10:
             return Response({"error": {"code": "ERR-VALIDATION", "message": "Valid emoji required.", "details": {}, "request_id": request.request_id}}, status=400)
-        result = toggle_reaction(msg_id, request.user, emoji)
+        result = toggle_reaction(msg_id, request.user, emoji, conversation_id=conv_id)
+        _broadcast_reaction(conv_id, msg_id, request.user, result)
+        return Response(result)
+
+    def delete(self, request, conv_id, msg_id):
+        get_conversation_for_user(conv_id, request.user)
+        result = remove_reaction(msg_id, request.user, conversation_id=conv_id)
         _broadcast_reaction(conv_id, msg_id, request.user, result)
         return Response(result)
 

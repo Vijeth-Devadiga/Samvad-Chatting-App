@@ -7,7 +7,6 @@ Supports two backends:
 """
 from __future__ import annotations
 import logging
-import uuid
 from pathlib import Path
 from django.conf import settings
 
@@ -79,6 +78,54 @@ def get_cdn_url(object_key: str) -> str:
     if settings.MEDIA_STORAGE_BACKEND == "local":
         return f"/media-local/{object_key}"
     return f"https://{settings.AWS_STORAGE_BUCKET_NAME}.s3.{settings.AWS_S3_REGION_NAME}.amazonaws.com/{object_key}"
+
+
+def download_object(object_key: str) -> bytes | None:
+    """
+    Fetch the raw bytes of a stored object. Returns None if the object
+    doesn't exist (e.g. local dev storage that was never actually written
+    to — see FIX HIGH-6 in apps/media/views.py) rather than raising, so
+    callers can degrade gracefully instead of crashing the processing task.
+    """
+    if settings.MEDIA_STORAGE_BACKEND == "local":
+        path = Path(settings.LOCAL_MEDIA_ROOT) / object_key
+        if not path.is_file():
+            return None
+        return path.read_bytes()
+
+    import boto3
+    from botocore.exceptions import ClientError
+    s3 = boto3.client(
+        "s3", region_name=settings.AWS_S3_REGION_NAME,
+        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+        aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+    )
+    try:
+        response = s3.get_object(Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=object_key)
+        return response["Body"].read()
+    except ClientError as exc:
+        logger.warning("Could not download object %s: %s", object_key, exc)
+        return None
+
+
+def upload_object(object_key: str, data: bytes, mime_type: str | None = None) -> None:
+    """Overwrite a stored object's bytes in place (used after EXIF stripping)."""
+    if settings.MEDIA_STORAGE_BACKEND == "local":
+        path = Path(settings.LOCAL_MEDIA_ROOT) / object_key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return
+
+    import boto3
+    s3 = boto3.client(
+        "s3", region_name=settings.AWS_S3_REGION_NAME,
+        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+        aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+    )
+    extra = {"ContentType": mime_type} if mime_type else {}
+    s3.put_object(Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=object_key, Body=data, **extra)
 
 
 def delete_object(object_key: str) -> None:

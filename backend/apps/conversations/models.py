@@ -92,6 +92,16 @@ class ConversationMembership(models.Model):
 
     archived_at = models.DateTimeField(null=True, blank=True)
     pinned_at = models.DateTimeField(null=True, blank=True)
+
+    # FIX QA-D26 (post-QA-pass correction): backs the "clear chat history for
+    # me" feature the frontend has always had a button for
+    # (ChatView.tsx clearHistoryMutation) but the backend never implemented.
+    # A per-membership watermark (rather than per-message deletion rows) is
+    # the standard, O(1)-to-write approach for "hide everything up to now
+    # from my view" -- messages with lamport_clock <= this value are hidden
+    # from this member's own message listing, without affecting any other
+    # member's view or the underlying rows at all.
+    cleared_before_clock = models.BigIntegerField(null=True, blank=True)
     notification_level = models.CharField(
         max_length=20,
         choices=NotificationLevel.choices,

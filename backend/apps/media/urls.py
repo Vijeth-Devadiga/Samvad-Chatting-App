@@ -1,6 +1,7 @@
-app_name = "media"
 from django.urls import path
 from .views import MediaUploadUrlView, MediaConfirmView, MediaDetailView, LocalUploadView
+
+app_name = "media"
 
 urlpatterns = [
     path("upload-url", MediaUploadUrlView.as_view(), name="upload-url"),

@@ -24,7 +24,9 @@ interface ConversationListProps {
  * - WS events trigger `queryClient.setQueryData` cache updates; this component
  *   re-renders reactively without a re-fetch.
  */
-export function ConversationList({ activeConversationId }: ConversationListProps) {
+export function ConversationList({
+  activeConversationId,
+}: ConversationListProps) {
   const router = useRouter();
   const { user } = useAuthStore();
   const [search, setSearch] = useState("");
@@ -64,9 +66,10 @@ export function ConversationList({ activeConversationId }: ConversationListProps
     }
   };
 
-  const allConversations = data?.pages.flatMap(
-    (p) => (p as { items: ConversationSummary[]; meta: unknown }).items,
-  ) ?? [];
+  const allConversations =
+    data?.pages.flatMap(
+      (p) => (p as { items: ConversationSummary[]; meta: unknown }).items,
+    ) ?? [];
 
   // Apply filter tabs
   const filtered = allConversations.filter((c) => {
@@ -154,7 +157,11 @@ export function ConversationList({ activeConversationId }: ConversationListProps
       )}
 
       {/* Filter tabs */}
-      <div className="flex border-b border-border px-4" role="tablist" aria-label="Filter conversations">
+      <div
+        className="flex border-b border-border px-4"
+        role="tablist"
+        aria-label="Filter conversations"
+      >
         {(["all", "unread", "groups"] as FilterTab[]).map((tab) => (
           <button
             key={tab}
@@ -199,7 +206,10 @@ export function ConversationList({ activeConversationId }: ConversationListProps
         {isLoading ? (
           <ConversationListSkeleton />
         ) : sorted.length === 0 ? (
-          <EmptyState filter={filter} onNewChat={() => router.push("/new-chat")} />
+          <EmptyState
+            filter={filter}
+            onNewChat={() => router.push("/new-chat")}
+          />
         ) : (
           <>
             {sorted.map((conv) => (

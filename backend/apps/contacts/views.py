@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.contacts.models import Block, Contact, ReportedContent
 from apps.authentication.serializers import serialize_user_profile
-from apps.core.exceptions import SelfActionError, UserBlockedError, UserNotFoundError
+from apps.core.exceptions import SelfActionError, UserNotFoundError
 from apps.core.utils import strip_html_chars
 from apps.privacy.models import apply_privacy_filter
 
@@ -82,7 +82,17 @@ class ContactAddView(APIView):
 
 
 class ContactDeleteView(APIView):
-    """DELETE /contacts/{user_id} — remove a contact."""
+    """
+    DELETE /contacts/{user_id} — remove a contact.
+    PATCH /contacts/{user_id} — update a contact's nickname.
+
+    FIX QA-D2 (post-QA-pass correction): the frontend has always called
+    PATCH here to rename a contact (`updateContactNickname()` in
+    frontend/src/lib/api/contacts.ts) but this view only ever implemented
+    `delete()` — every nickname-edit attempt was a live 405. Discovered via
+    a systematic frontend/backend API-contract cross-check during this QA
+    pass, not by exercising the UI feature directly.
+    """
 
     def delete(self, request, user_id):
         deleted, _ = Contact.objects.filter(
@@ -92,9 +102,35 @@ class ContactDeleteView(APIView):
             raise UserNotFoundError(detail="Contact not found.")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    def patch(self, request, user_id):
+        try:
+            contact = Contact.objects.get(owner=request.user, contact_user_id=user_id)
+        except Contact.DoesNotExist:
+            raise UserNotFoundError(detail="Contact not found.")
+
+        if "nickname" in request.data:
+            nickname = request.data["nickname"]
+            contact.nickname = strip_html_chars(str(nickname)[:100]) if nickname else None
+            contact.save(update_fields=["nickname"])
+
+        vis  = apply_privacy_filter(request.user, contact.contact_user)
+        data = serialize_user_profile(contact.contact_user, viewer=request.user, visibility=vis)
+        data["nickname"] = contact.nickname
+        data["added_at"] = contact.created_at.isoformat()
+        return Response(data)
+
 
 class BulkDiscoverView(APIView):
-    """POST /contacts/discover/bulk — match hashed phone numbers."""
+    """
+    POST /contacts/discover/bulk — match hashed phone numbers.
+
+    FIX HIGH-7 (post-audit correction): previously matched against every
+    active, phone-verified user with no Block filtering at all, so a user
+    who had specifically blocked the requester (in either direction) could
+    still be discovered — full_name and user_id revealed — via this
+    endpoint. This mirrors the same bidirectional exclusion UserSearchView
+    already applies.
+    """
 
     def post(self, request):
         import hashlib
@@ -104,9 +140,16 @@ class BulkDiscoverView(APIView):
 
         hashed_set = set(hashed_phones)
         matched    = []
+
+        # FIX HIGH-7: exclude anyone blocked by, or who has blocked, the requester.
+        blocked_pairs = Block.objects.filter(
+            Q(blocker=request.user) | Q(blocked=request.user)
+        ).values_list("blocker_id", "blocked_id")
+        excluded = {str(uid) for pair in blocked_pairs for uid in pair} - {str(request.user.id)}
+
         users = User.objects.filter(
             is_active=True, phone_verified=True
-        ).exclude(id=request.user.id).values("id", "phone_number", "full_name")
+        ).exclude(id=request.user.id).exclude(id__in=excluded).values("id", "phone_number", "full_name")
 
         for user in users:
             if hashlib.sha256(user["phone_number"].encode()).hexdigest() in hashed_set:

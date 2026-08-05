@@ -85,7 +85,11 @@ export function AuthBootstrap({ children }: { children: React.ReactNode }) {
     if (status === "unauthenticated" && !isAuthRoute && !isJoinRoute) {
       router.replace("/login");
     }
-    if (status === "authenticated" && isAuthRoute && pathname !== "/onboarding") {
+    if (
+      status === "authenticated" &&
+      isAuthRoute &&
+      pathname !== "/onboarding"
+    ) {
       router.replace("/");
     }
   }, [status, pathname, router]);

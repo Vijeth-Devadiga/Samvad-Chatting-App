@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { verifyOtp } from "@/lib/api/auth";
+import { getOrCreateStableDeviceToken } from "@/lib/device";
 import { useAuthStore } from "@/stores/authStore";
+import { socket } from "@/lib/socket";
 import { ApiError } from "@/lib/api/errors";
 import { toast } from "@/components/ui/Toast";
 
@@ -59,7 +61,10 @@ export default function VerifyPage() {
 
   function handlePaste(e: React.ClipboardEvent) {
     e.preventDefault();
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
     if (!pasted) return;
     const next = [...otp];
     for (let i = 0; i < pasted.length; i++) next[i] = pasted[i];
@@ -81,6 +86,7 @@ export default function VerifyPage() {
         request_id: requestId,
         otp: code,
         device_info: {
+          stable_token: getOrCreateStableDeviceToken(),
           device_name: navigator.userAgent.slice(0, 100),
           device_type: "web",
         },
@@ -94,6 +100,22 @@ export default function VerifyPage() {
       // Access token stored in memory only (Frontend Spec §6.1)
       setSession(result.access_token, result.user);
 
+      // FIX QA-D41 (post-QA-pass correction, critical): this is the only
+      // place a freshly-completed login/registration hands off to the rest
+      // of the app -- socket.connect() was never called here. The only
+      // other callers of socket.connect() are AuthBootstrap.tsx (fires on
+      // a *page reload*, once a refresh cookie already exists from a prior
+      // session -- see FIX QA-D39 for why that cookie wasn't even being
+      // stored until this same QA pass) and OfflineBanner.tsx (a
+      // reconnect-after-offline path, which also assumes a connection
+      // existed to begin with). Confirmed live via Playwright: no
+      // WebSocket connection to the backend was ever observed for a
+      // freshly registered user, even while actively viewing an open
+      // conversation -- meaning no new messages, typing indicators,
+      // presence, or read receipts would ever arrive without a full page
+      // reload first.
+      socket.connect(result.access_token);
+
       // 201 = new registration → go through onboarding
       if (isNewUser) {
         router.replace("/onboarding");
@@ -106,9 +128,13 @@ export default function VerifyPage() {
 
       if (err instanceof ApiError) {
         if (err.status === 423) {
-          setError("Too many failed attempts. Your account is temporarily locked.");
+          setError(
+            "Too many failed attempts. Your account is temporarily locked.",
+          );
         } else if (err.code === "ERR-AUTH-003") {
-          setError("This OTP has expired. Please go back and request a new one.");
+          setError(
+            "This OTP has expired. Please go back and request a new one.",
+          );
         } else {
           const attemptsMatch = err.message.match(/(\d+) attempt/);
           const remaining = attemptsMatch ? attemptsMatch[1] : null;
@@ -150,7 +176,9 @@ export default function VerifyPage() {
           {otp.map((digit, i) => (
             <input
               key={i}
-              ref={(el) => { inputRefs.current[i] = el; }}
+              ref={(el) => {
+                inputRefs.current[i] = el;
+              }}
               type="text"
               inputMode="numeric"
               pattern="\d"

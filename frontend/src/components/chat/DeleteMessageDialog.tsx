@@ -1,6 +1,10 @@
 "use client";
 
-import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import type { components } from "@/types/api.gen";
 import { deleteMessage } from "@/lib/api/conversations";
 import { Dialog, DialogContent, DialogClose } from "@/components/ui/Dialog";
@@ -46,7 +50,9 @@ export function DeleteMessageDialog({
           };
         },
       );
-      toast.success(scope === "all" ? "Deleted for everyone" : "Deleted for you");
+      toast.success(
+        scope === "all" ? "Deleted for everyone" : "Deleted for you",
+      );
       onClose();
     },
     onError: () => toast.error("Failed to delete message."),

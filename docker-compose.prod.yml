@@ -1,0 +1,175 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────
+# Samvad — PRODUCTION compose file (FIX MED-12, post-audit addition)
+# ─────────────────────────────────────────────────────────────────────────
+# The default docker-compose.yml at the repo root runs
+# config.settings.development (DEBUG=True) by design, for a friction-free
+# local quick-start. An audit found that shipping only that file made
+# "run docker-compose.yml as-is" the path of least resistance for a real
+# deployment too — and DEBUG=True has a real cost: any non-GET request to a
+# URL missing its trailing slash throws an unhandled RuntimeError that
+# bypasses this app's own exception handler and returns Django's full debug
+# traceback page (installed apps, middleware order, rate-limit thresholds,
+# CORS config, routing table) to an unauthenticated caller. That specific
+# crash is now also closed at the settings layer (APPEND_SLASH=False, see
+# config/settings/base.py), but DEBUG=True in a real deployment is still a
+# bad idea on its own — Django's debug page is only ever one uncaught
+# exception away, from any cause, not just this one.
+#
+# This file is the hardened counterpart:
+#   - config.settings.production (DEBUG=False, HSTS, secure cookies, fails
+#     fast on missing secrets)
+#   - An nginx reverse proxy terminating TLS in front of Daphne, since
+#     production.py's SECURE_SSL_REDIRECT/HSTS/secure-cookie settings all
+#     assume a TLS-terminating proxy sits in front of the app
+#   - No host ports published for Postgres/Redis — only reachable from
+#     other containers on the compose network, not from the host/internet
+#   - Secrets read from environment variables / an .env file that is NOT
+#     committed to the repo, never hardcoded here
+#
+# Usage:
+#   1. Create backend/.env.production with real secrets (DJANGO_SECRET_KEY,
+#      OTP_SECRET, DB_PASSWORD, ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS, etc. —
+#      see config/settings/production.py for the full required list).
+#   2. Put real TLS certs at deploy/nginx/certs/{fullchain.pem,privkey.pem}
+#      (or point deploy/nginx/nginx.conf at your existing cert management —
+#      e.g. an ACME/Let's Encrypt sidecar, or terminate TLS at a cloud LB
+#      instead and drop the nginx service entirely).
+#   3. docker compose -f docker-compose.prod.yml --env-file backend/.env.production up --build -d
+# ─────────────────────────────────────────────────────────────────────────
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME}
+      POSTGRES_USER: ${DB_USER:?set DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # No published host port — reachable only from other containers on this
+    # compose network. Expose 5432 explicitly (via an override file) only if
+    # an external admin/backup host genuinely needs direct access.
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             daphne -b 0.0.0.0 -p 8000 config.asgi:application"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      OTP_SECRET: ${OTP_SECRET:?set OTP_SECRET}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?set CORS_ALLOWED_ORIGINS}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      REDIS_CACHE_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+      JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
+      MEDIA_STORAGE_BACKEND: s3
+      TRUSTED_PROXY_COUNT: "1"  # exactly one hop (nginx) in front of Daphne
+    volumes:
+      - ./backend/keys:/app/keys:ro
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    command: celery -A config.celery worker --loglevel=info --concurrency=4
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      OTP_SECRET: ${OTP_SECRET}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+      JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
+      MEDIA_STORAGE_BACKEND: s3
+    volumes:
+      - ./backend/keys:/app/keys:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?set NEXT_PUBLIC_API_BASE_URL}
+        NEXT_PUBLIC_WS_BASE_URL: ${NEXT_PUBLIC_WS_BASE_URL:?set NEXT_PUBLIC_WS_BASE_URL}
+        NEXT_PUBLIC_CDN_HOSTNAME: ${NEXT_PUBLIC_CDN_HOSTNAME:?set NEXT_PUBLIC_CDN_HOSTNAME}
+        NEXT_PUBLIC_USE_MOCKS: "false"
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://api:8000/api/v1
+    expose:
+      - "3000"
+    depends_on:
+      - api
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    ports:
+      - "443:443"
+      - "80:80"   # ACME challenge / plain-HTTP-to-HTTPS redirect only
+    depends_on:
+      - api
+      - frontend
+
+volumes:
+  postgres_data:
+  redis_data:

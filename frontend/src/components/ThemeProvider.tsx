@@ -12,7 +12,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Hydrate from localStorage on mount
   useEffect(() => {
     const storedTheme = localStorage.getItem(THEME_KEY);
-    if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system") {
+    if (
+      storedTheme === "light" ||
+      storedTheme === "dark" ||
+      storedTheme === "system"
+    ) {
       setTheme(storedTheme);
     }
     const storedScale = localStorage.getItem(FONT_SCALE_KEY);
@@ -45,7 +49,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Apply font scale CSS variable
   useEffect(() => {
-    document.documentElement.style.setProperty("--font-scale", `${fontScale}px`);
+    document.documentElement.style.setProperty(
+      "--font-scale",
+      `${fontScale}px`,
+    );
     localStorage.setItem(FONT_SCALE_KEY, String(fontScale));
   }, [fontScale]);
 

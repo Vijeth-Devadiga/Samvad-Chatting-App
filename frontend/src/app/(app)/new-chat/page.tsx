@@ -22,7 +22,9 @@ export default function NewChatPage() {
   const [mode, setMode] = useState<FilterMode>("contacts");
   const [groupMembers, setGroupMembers] = useState<UserProfile[]>([]);
   const [groupName, setGroupName] = useState("");
-  const [discoveredUser, setDiscoveredUser] = useState<UserProfile | null>(null);
+  const [discoveredUser, setDiscoveredUser] = useState<UserProfile | null>(
+    null,
+  );
 
   // contacts have shape { id, user: UserProfile, nickname, created_at }
   const { data: contactsData } = useQuery({
@@ -164,9 +166,14 @@ export default function NewChatPage() {
           <div className="mt-2 flex gap-2 text-xs">
             <button
               type="button"
-              onClick={() => { setMode("contacts"); setDiscoveredUser(null); }}
+              onClick={() => {
+                setMode("contacts");
+                setDiscoveredUser(null);
+              }}
               className={`rounded-full px-3 py-1 font-medium ${
-                mode === "contacts" ? "bg-primary text-white" : "bg-bg-app text-text-secondary"
+                mode === "contacts"
+                  ? "bg-primary text-white"
+                  : "bg-bg-app text-text-secondary"
               }`}
             >
               Contacts
@@ -175,7 +182,9 @@ export default function NewChatPage() {
               type="button"
               onClick={() => setMode("discover")}
               className={`rounded-full px-3 py-1 font-medium ${
-                mode === "discover" ? "bg-primary text-white" : "bg-bg-app text-text-secondary"
+                mode === "discover"
+                  ? "bg-primary text-white"
+                  : "bg-bg-app text-text-secondary"
               }`}
             >
               Find by phone / username
@@ -266,15 +275,28 @@ function UserRow({
       disabled={isLoading}
       className="flex w-full items-center gap-3 px-4 py-3 hover:bg-bg-app disabled:opacity-60"
     >
-      <Avatar src={user.avatar_thumb_url} name={user.full_name} id={user.id} size="md" />
+      <Avatar
+        src={user.avatar_thumb_url}
+        name={user.full_name}
+        id={user.id}
+        size="md"
+      />
       <div className="min-w-0 flex-1 text-left">
-        <p className="truncate text-sm font-medium text-text-primary">{user.full_name}</p>
+        <p className="truncate text-sm font-medium text-text-primary">
+          {user.full_name}
+        </p>
         {user.username && (
-          <p className="truncate text-xs text-text-secondary">@{user.username}</p>
+          <p className="truncate text-xs text-text-secondary">
+            @{user.username}
+          </p>
         )}
       </div>
-      {badge && <span className="shrink-0 text-sm font-bold text-primary">{badge}</span>}
-      {isLoading && <span className="shrink-0 text-xs text-text-secondary">…</span>}
+      {badge && (
+        <span className="shrink-0 text-sm font-bold text-primary">{badge}</span>
+      )}
+      {isLoading && (
+        <span className="shrink-0 text-xs text-text-secondary">…</span>
+      )}
     </button>
   );
 }

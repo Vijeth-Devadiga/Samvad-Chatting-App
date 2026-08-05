@@ -67,7 +67,11 @@ export default function OnboardingPage() {
             className="w-full rounded-panel border border-border bg-bg-app px-3 py-2.5 text-base text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
           />
           {error && (
-            <p id="name-error" role="alert" className="mt-1 text-sm text-danger">
+            <p
+              id="name-error"
+              role="alert"
+              className="mt-1 text-sm text-danger"
+            >
               {error}
             </p>
           )}

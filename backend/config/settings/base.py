@@ -12,8 +12,10 @@ from __future__ import annotations
 import os
 from datetime import timedelta
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 # ---------------------------------------------------------------------------
 # Core
@@ -21,6 +23,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 DEBUG      = False
 ALLOWED_HOSTS: list[str] = []
+
+# FIX MED-12 (post-audit correction): Django's CommonMiddleware raises an
+# uncaught RuntimeError (not a clean 404/redirect) for any non-GET request
+# to a URL missing its trailing slash while DEBUG=True and APPEND_SLASH is
+# True (the default) — validated live during audit: a single unauthenticated
+# `POST /api/v1/groups` (no trailing slash) returned a full Django debug
+# traceback page, leaking the installed-app list, middleware order, CORS
+# config, rate-limit thresholds, and full URL routing table. Disabling
+# APPEND_SLASH removes this failure mode entirely, in every environment,
+# regardless of DEBUG — a request to a non-slashed path just 404s cleanly,
+# the same as any other unmatched route, instead of attempting an unsafe
+# redirect-with-body. This has no effect on well-formed requests that
+# already use the URLs' registered trailing-slash convention.
+APPEND_SLASH = False
 
 INSTALLED_APPS = [
     "daphne",
@@ -249,6 +265,22 @@ AWS_ACCESS_KEY_ID          = os.environ.get("AWS_ACCESS_KEY_ID", "")
 AWS_SECRET_ACCESS_KEY      = os.environ.get("AWS_SECRET_ACCESS_KEY", "")
 CDN_BASE_URL               = os.environ.get("CDN_BASE_URL", "")
 LOCAL_MEDIA_ROOT           = BASE_DIR / "media_storage"
+
+# FIX MED-13 (post-audit correction): the media pipeline previously set
+# virus_scan_status = CLEAN unconditionally, with no actual scan ever
+# performed — a false assurance to anything downstream that trusted that
+# field. This wires up a real ClamAV (clamd) connection. VIRUS_SCAN_ENABLED
+# lets each environment opt in once a clamd instance is actually reachable;
+# VIRUS_SCAN_FAIL_CLOSED controls what happens when scanning is enabled but
+# the daemon can't be reached — production defaults to failing closed
+# (media stays un-READY rather than risk serving unscanned content),
+# development defaults to failing open with a loud warning, since most local
+# dev environments won't have a clamd instance running. See
+# apps/media/tasks.py::_run_virus_scan.
+VIRUS_SCAN_ENABLED      = os.environ.get("VIRUS_SCAN_ENABLED", "false").lower() == "true"
+VIRUS_SCAN_FAIL_CLOSED  = os.environ.get("VIRUS_SCAN_FAIL_CLOSED", "true").lower() == "true"
+CLAMAV_HOST             = os.environ.get("CLAMAV_HOST", "localhost")
+CLAMAV_PORT             = int(os.environ.get("CLAMAV_PORT", 3310))
 
 # ---------------------------------------------------------------------------
 # Messaging business rules

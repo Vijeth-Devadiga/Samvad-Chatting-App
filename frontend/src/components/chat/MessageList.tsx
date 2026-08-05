@@ -7,8 +7,14 @@ import { getMessages } from "@/lib/api/conversations";
 import { MessageBubble } from "./MessageBubble";
 import { MessageListSkeleton } from "@/components/ui/Skeleton";
 import { formatDateSeparator, areMessagesGrouped } from "@/lib/dateFormat";
-import { usePresenceStore } from "@/stores/presenceStore";
+import { usePresenceStore, type TypingUser } from "@/stores/presenceStore";
 import { cn } from "@/lib/utils";
+
+/**
+ * FIX QA-D37 (post-QA-pass correction, critical): module-level stable
+ * reference for "no one is typing here" -- see its use below.
+ */
+const EMPTY_TYPING_USERS: TypingUser[] = [];
 
 type Message = components["schemas"]["Message"];
 
@@ -51,7 +57,7 @@ export function MessageList({
   const isInitialLoadRef = useRef(true);
 
   const typingUsers = usePresenceStore(
-    (s) => s.typingByConversation[conversationId] ?? [],
+    (s) => s.typingByConversation[conversationId] ?? EMPTY_TYPING_USERS,
   );
 
   const {
@@ -88,7 +94,9 @@ export function MessageList({
 
     if (isInitialLoadRef.current) {
       // Scroll instantly to bottom on first load — no animation to avoid flash.
-      bottomRef.current?.scrollIntoView({ behavior: "instant" as ScrollBehavior });
+      bottomRef.current?.scrollIntoView({
+        behavior: "instant" as ScrollBehavior,
+      });
       isInitialLoadRef.current = false;
       prevFirstPageCountRef.current = firstPageCount;
       return;
@@ -173,9 +181,7 @@ export function MessageList({
 
         return (
           <div key={msg.id}>
-            {showDateSeparator && (
-              <DateSeparator dateString={msg.created_at} />
-            )}
+            {showDateSeparator && <DateSeparator dateString={msg.created_at} />}
             <MessageBubble
               message={msg}
               showSenderInfo={showSenderInfo}
@@ -235,7 +241,10 @@ function TypingIndicator({
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={cn("h-2 w-2 rounded-full bg-text-secondary", "animate-bounce")}
+            className={cn(
+              "h-2 w-2 rounded-full bg-text-secondary",
+              "animate-bounce",
+            )}
             style={{ animationDelay: `${i * 150}ms` }}
             aria-hidden="true"
           />

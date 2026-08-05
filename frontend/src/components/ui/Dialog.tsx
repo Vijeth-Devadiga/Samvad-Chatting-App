@@ -105,7 +105,9 @@ export function ConfirmDialog({
             disabled={isLoading}
             className={cn(
               "rounded-panel px-4 py-2 text-sm font-medium text-text-on-primary disabled:opacity-50",
-              dangerous ? "bg-danger hover:bg-danger/90" : "bg-primary hover:bg-primary-hover",
+              dangerous
+                ? "bg-danger hover:bg-danger/90"
+                : "bg-primary hover:bg-primary-hover",
             )}
           >
             {isLoading ? "…" : confirmLabel}

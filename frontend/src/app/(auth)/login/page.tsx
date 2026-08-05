@@ -172,7 +172,11 @@ export default function LoginPage() {
               />
             </div>
             {error ? (
-              <p id="phone-error" role="alert" className="mt-2 text-sm text-danger">
+              <p
+                id="phone-error"
+                role="alert"
+                className="mt-2 text-sm text-danger"
+              >
                 {error}
               </p>
             ) : (
@@ -247,7 +251,11 @@ export default function LoginPage() {
             />
           </div>
           {error && (
-            <p id="name-error" role="alert" className="mt-2 text-sm text-danger">
+            <p
+              id="name-error"
+              role="alert"
+              className="mt-2 text-sm text-danger"
+            >
               {error}
             </p>
           )}

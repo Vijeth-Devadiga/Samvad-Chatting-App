@@ -4,3130 +4,3382 @@
  */
 
 export interface paths {
-    "/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a new user; sends OTP to phone. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RegisterRequest"];
-                };
-            };
-            responses: {
-                /** @description OTP sent successfully. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegisterResponse"];
-                    };
-                };
-                /** @description Invalid phone number or name. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ValidationErrorResponse"];
-                    };
-                };
-                /** @description Phone number already registered (ERR-AUTH-009). */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description OTP rate limit exceeded (ERR-AUTH-004). */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/auth/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Register a new user; sends OTP to phone. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["RegisterRequest"];
         };
-        get?: never;
-        put?: never;
-        /** Request OTP for existing user login. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["LoginRequest"];
-                };
-            };
-            responses: {
-                /** @description OTP sent. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegisterResponse"];
-                    };
-                };
-                /** @description Account suspended or banned (ERR-AUTH-007 / ERR-AUTH-008). */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description No account found for this phone number (ERR-USR-001). */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description OTP rate limit exceeded. */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description OTP sent successfully. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["RegisterResponse"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Invalid phone number or name. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ValidationErrorResponse"];
+          };
+        };
+        /** @description Phone number already registered (ERR-AUTH-009). */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description OTP rate limit exceeded (ERR-AUTH-004). */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/auth/verify-otp": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verify OTP and receive token pair. Creates account if request_id is from /register. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["VerifyOtpRequest"];
-                };
-            };
-            responses: {
-                /** @description Login successful (existing user). */
-                200: {
-                    headers: {
-                        "Set-Cookie"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AuthTokenResponse"];
-                    };
-                };
-                /** @description Registration successful (new user created). */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AuthTokenResponse"];
-                    };
-                };
-                /** @description Invalid OTP (ERR-AUTH-002) or expired (ERR-AUTH-003). */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Account locked due to too many failed attempts (ERR-AUTH-010). */
-                423: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/auth/token/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Request OTP for existing user login. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["LoginRequest"];
         };
-        get?: never;
-        put?: never;
-        /**
-         * Exchange refresh token cookie for new access token. Rotates refresh token.
-         * @description Refresh token read from `samvad_refresh` HttpOnly cookie, not request body.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description New access token issued. */
-                200: {
-                    headers: {
-                        "Set-Cookie"?: string;
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RefreshTokenResponse"];
-                    };
-                };
-                /** @description Refresh token expired or revoked (ERR-AUTH-005 / ERR-AUTH-006). */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description OTP sent. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["RegisterResponse"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Account suspended or banned (ERR-AUTH-007 / ERR-AUTH-008). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description No account found for this phone number (ERR-USR-001). */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description OTP rate limit exceeded. */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revoke current device session. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Logged out. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/verify-otp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/auth/logout-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Verify OTP and receive token pair. Creates account if request_id is from /register. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["VerifyOtpRequest"];
         };
-        get?: never;
-        put?: never;
-        /** Revoke all device sessions for the user. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description All sessions revoked. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+      };
+      responses: {
+        /** @description Login successful (existing user). */
+        200: {
+          headers: {
+            "Set-Cookie"?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["AuthTokenResponse"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Registration successful (new user created). */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["AuthTokenResponse"];
+          };
+        };
+        /** @description Invalid OTP (ERR-AUTH-002) or expired (ERR-AUTH-003). */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Account locked due to too many failed attempts (ERR-AUTH-010). */
+        423: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/auth/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List active device sessions. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List of sessions. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            sessions?: components["schemas"]["DeviceSession"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/token/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/auth/sessions/{device_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Exchange refresh token cookie for new access token. Rotates refresh token.
+     * @description Refresh token read from `samvad_refresh` HttpOnly cookie, not request body.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description New access token issued. */
+        200: {
+          headers: {
+            "Set-Cookie"?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["RefreshTokenResponse"];
+          };
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke a specific device session (cannot revoke current device via this endpoint; use /auth/logout). */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    device_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Session revoked. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Cannot revoke current session via this endpoint. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Device not found. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        /** @description Refresh token expired or revoked (ERR-AUTH-005 / ERR-AUTH-006). */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/contacts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List contacts. */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Opaque pagination cursor from previous response's next_cursor field. */
-                    cursor?: components["parameters"]["CursorParam"];
-                    limit?: components["parameters"]["LimitParam"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Contact list. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["Contact"][];
-                            meta?: components["schemas"]["PaginatedMeta"];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Add a contact. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AddContactRequest"];
-                };
-            };
-            responses: {
-                /** @description Contact added. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Contact"];
-                    };
-                };
-                /** @description Already a contact. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/contacts/{contact_user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Revoke current device session. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Logged out. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a contact. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    contact_user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Removed. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update contact nickname. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    contact_user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateContactRequest"];
-                };
-            };
-            responses: {
-                /** @description Updated. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Contact"];
-                    };
-                };
-            };
-        };
-        trace?: never;
+      };
     };
-    "/contacts/discover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Discover a user by phone number or username. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DiscoverRequest"];
-                };
-            };
-            responses: {
-                /** @description User found. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserProfile"];
-                    };
-                };
-                /** @description No matching user, or target's privacy settings prevent discovery. Response is identical in both cases to prevent enumeration. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/logout-all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/contacts/discover/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Revoke all device sessions for the user. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description All sessions revoked. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        get?: never;
-        put?: never;
-        /** Bulk phone number lookup against registered users. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DiscoverBulkRequest"];
-                };
-            };
-            responses: {
-                /** @description Matched users. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DiscoverBulkResponse"];
-                    };
-                };
-                /** @description Rate limit exceeded (5/hour). */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/contacts/blocked": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List blocked users. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Blocked users list. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["UserProfile"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/contacts/block": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** List active device sessions. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description List of sessions. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              sessions?: components["schemas"]["DeviceSession"][];
+            };
+          };
         };
-        get?: never;
-        put?: never;
-        /** Block a user. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["BlockRequest"];
-                };
-            };
-            responses: {
-                /** @description User blocked. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/contacts/block/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Unblock a user. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description User unblocked. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sessions/{device_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke a specific device session (cannot revoke current device via this endpoint; use /auth/logout). */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          device_id: string;
         };
-        get?: never;
-        put?: never;
-        /** Report content (message, profile, or group). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ReportRequest"];
-                };
-            };
-            responses: {
-                /** @description Report submitted. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Session revoked. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Cannot revoke current session via this endpoint. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Device not found. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/conversations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List conversations for current user, sorted by last activity. */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Opaque pagination cursor from previous response's next_cursor field. */
-                    cursor?: components["parameters"]["CursorParam"];
-                    limit?: components["parameters"]["LimitParam"];
-                    filter?: "active" | "archived" | "all";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Conversation list. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ConversationList"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** List contacts. */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Opaque pagination cursor from previous response's next_cursor field. */
+          cursor?: components["parameters"]["CursorParam"];
+          limit?: components["parameters"]["LimitParam"];
         };
-        /** Get conversation details. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Contact list. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["Contact"][];
+              meta?: components["schemas"]["PaginatedMeta"];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Conversation detail. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ConversationSummary"];
-                    };
-                };
-                /** @description Not a member (ERR-CONV-002). */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Not found (ERR-CONV-001). */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/conversations/{id}/membership": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    /** Add a contact. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["AddContactRequest"];
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Leave (group) or delete (private) conversation for self only. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Removed from view. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+      };
+      responses: {
+        /** @description Contact added. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Contact"];
+          };
         };
-        options?: never;
-        head?: never;
-        /** Update membership settings (mute, archive, pin, notification level). */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateMembershipRequest"];
-                };
-            };
-            responses: {
-                /** @description Updated. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ConversationSummary"];
-                    };
-                };
-            };
+        /** @description Already a contact. */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
         };
-        trace?: never;
+      };
     };
-    "/conversations/{id}/disappearing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Set disappearing messages TTL for the conversation. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SetDisappearingRequest"];
-                };
-            };
-            responses: {
-                /** @description Updated. A system message is posted to the conversation. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/{contact_user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}/clear": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a contact. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          contact_user_id: string;
         };
-        get?: never;
-        put?: never;
-        /** Clear local chat history for self (does not affect other members). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Cleared. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Removed. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/conversations/{id}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    options?: never;
+    head?: never;
+    /** Update contact nickname. */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          contact_user_id: string;
         };
-        /** Full-text search within a conversation. */
-        get: {
-            parameters: {
-                query: {
-                    q: string;
-                    /** @description Opaque pagination cursor from previous response's next_cursor field. */
-                    cursor?: components["parameters"]["CursorParam"];
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Search results. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: {
-                                message?: components["schemas"]["Message"];
-                                rank?: number;
-                            }[];
-                            meta?: components["schemas"]["PaginatedMeta"];
-                        };
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": components["schemas"]["UpdateContactRequest"];
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description Updated. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Contact"];
+          };
+        };
+      };
     };
-    "/conversations/{id}/pinned": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List pinned messages (max 3) in conversation. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Pinned messages. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["Message"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    trace?: never;
+  };
+  "/contacts/discover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}/media": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Discover a user by phone number or username. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["DiscoverRequest"];
         };
-        /** List media gallery for conversation. */
-        get: {
-            parameters: {
-                query?: {
-                    type?: "all" | "image" | "video" | "audio" | "document";
-                    /** @description Opaque pagination cursor from previous response's next_cursor field. */
-                    cursor?: components["parameters"]["CursorParam"];
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Media items. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["MediaAttachment"][];
-                            meta?: components["schemas"]["PaginatedMeta"];
-                        };
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description User found. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["UserProfile"];
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description No matching user, or target's privacy settings prevent discovery. Response is identical in both cases to prevent enumeration. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/conversations/{id}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List messages in a conversation (cursor-paginated, newest first). */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Return messages with lamport_clock less than this value. */
-                    before_clock?: number;
-                    limit?: components["parameters"]["LimitParam"];
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Message page. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MessageList"];
-                    };
-                };
-                /** @description Not a conversation member. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Send a message. Conversation is auto-created on first message if it doesn't exist (requires recipient_id or group_id in path resolution — see note). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Existing conversation_id. For first message to a new contact, use POST /conversations with recipient_id first, or pass a client-generated conversation_id (see Implementation Notes in SRS §8.1). */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SendMessageRequest"];
-                };
-            };
-            responses: {
-                /** @description Message created and queued for delivery. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Message"];
-                    };
-                };
-                /** @description Sender is blocked by recipient (ERR-MSG-005), or only_admins_can_send restriction (ERR-MSG-003). */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Duplicate idempotency_key (ERR-MSG-004) — returns the existing message, not an error in practice; treat as success. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Message"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/discover/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}/messages/{msg_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Bulk phone number lookup against registered users. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["DiscoverBulkRequest"];
         };
-        /** Get a single message. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Message. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Message"];
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description Matched users. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DiscoverBulkResponse"];
+          };
         };
-        put?: never;
-        post?: never;
-        /** Delete a message (for self or for everyone). */
-        delete: {
-            parameters: {
-                query: {
-                    scope: "me" | "all";
-                };
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Delete-for-all window expired, or insufficient permission (ERR-MSG-002). */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+        /** @description Rate limit exceeded (5/hour). */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
         };
-        options?: never;
-        head?: never;
-        /** Edit a text message (within 15-minute window). */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EditMessageRequest"];
-                };
-            };
-            responses: {
-                /** @description Updated message. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Message"];
-                    };
-                };
-                /** @description Edit window expired (ERR-MSG-002). */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
+      };
     };
-    "/conversations/{id}/messages/{msg_id}/react": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add or replace your reaction on a message. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ReactRequest"];
-                };
-            };
-            responses: {
-                /** @description Reaction applied. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            reactions?: components["schemas"]["Reaction"][];
-                        };
-                    };
-                };
-            };
-        };
-        /** Remove your reaction. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Reaction removed. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/blocked": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}/messages/{msg_id}/reactions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List all reactions with reacting users. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
+    /** List blocked users. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Blocked users list. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["UserProfile"][];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Detailed reaction list. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: {
-                                emoji?: string;
-                                user?: components["schemas"]["UserProfile"];
-                                /** Format: date-time */
-                                created_at?: string;
-                            }[];
-                        };
-                    };
-                };
-            };
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/conversations/{id}/messages/{msg_id}/pin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pin a message (max 3 per conversation). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Pinned. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Pin limit (3) reached. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        /** Unpin a message. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Unpinned. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/conversations/{id}/messages/{msg_id}/forward": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Block a user. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["BlockRequest"];
         };
-        get?: never;
-        put?: never;
-        /** Forward a message to up to 5 conversations. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    msg_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ForwardRequest"];
-                };
-            };
-            responses: {
-                /** @description Forwarded messages created. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            created_messages?: components["schemas"]["Message"][];
-                        };
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description User blocked. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/conversations/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark messages as read up to and including the given message. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MarkReadRequest"];
-                };
-            };
-            responses: {
-                /** @description Read receipts updated; delivery_status_updated WS event broadcast to sender(s). */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/block/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unblock a user. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          user_id: string;
         };
-        get?: never;
-        put?: never;
-        /** Create a new group. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateGroupRequest"];
-                };
-            };
-            responses: {
-                /** @description Group created. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupDetail"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description User unblocked. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/groups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get group details. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Group detail. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupDetail"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Dissolve group. Owner only. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Group dissolved. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Update group info (name, description, avatar). Requires admin. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateGroupRequest"];
-                };
-            };
-            responses: {
-                /** @description Updated. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupDetail"];
-                    };
-                };
-            };
-        };
-        trace?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/contacts/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups/{id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Report a user account.
+     * FIX QA-D8 (post-QA-pass correction): this entry previously lived
+     * at "/reports" with a generic content_type/content_id body -- the
+     * real backend endpoint (apps/contacts/views.py ReportView, at
+     * POST /contacts/report) only supports reporting a *user*, with
+     * body {user_id, reason}. Reporting a specific message or group is
+     * not implemented on the backend at all (see qa_report.md).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ReportRequest"];
         };
-        /** List group members. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Member list. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["GroupMember"][];
-                        };
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description Report submitted. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        put?: never;
-        /** Add members. Requires admin. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AddMembersRequest"];
-                };
-            };
-            responses: {
-                /** @description Members added. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Group member limit reached (ERR-GRP-003). */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/groups/{id}/members/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a member. Requires admin. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Removed. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups/{id}/members/{user_id}/role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** List conversations for current user, sorted by last activity. */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Opaque pagination cursor from previous response's next_cursor field. */
+          cursor?: components["parameters"]["CursorParam"];
+          limit?: components["parameters"]["LimitParam"];
+          filter?: "active" | "archived" | "all";
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Change member role. Requires owner. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ChangeRoleRequest"];
-                };
-            };
-            responses: {
-                /** @description Role changed. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Conversation list. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConversationList"];
+          };
         };
-        trace?: never;
+      };
     };
-    "/groups/{id}/members/{user_id}/ban": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ban a user from the group (prevents rejoining via invite link). Requires admin. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    user_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Banned. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups/{id}/invite-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Initiate or resolve a private (1:1) conversation with another user.
+     * FIX QA-D9 (post-QA-pass correction): this path had no type entry
+     * at all -- createOrResolveConversation() previously bypassed the
+     * typed client entirely with a raw fetch to the wrong URL
+     * ("/conversations", no trailing slash, not "/conversations/create")
+     * and the wrong body field name ("recipient_id" instead of the
+     * backend's actual "participant_id" -- see
+     * apps/conversations/views.py ConversationCreateView.post). Starting
+     * any new 1:1 chat from the UI was completely broken end-to-end.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            participant_id: string;
+          };
         };
-        /** Get current invite link. Requires admin. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Invite link. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InviteLinkResponse"];
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description Existing conversation resolved (already existed). */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConversationSummary"];
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description New conversation created. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConversationSummary"];
+          };
+        };
+        /** @description Missing participant_id. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Cannot start a conversation (blocked, self, or target not found). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/groups/{id}/invite-link/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revoke current invite link and generate a new one. Requires admin. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description New invite link. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["InviteLinkResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups/join/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** Get conversation details. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        /** Preview a group before joining via invite link. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    token: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Group preview. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupPreview"];
-                    };
-                };
-                /** @description Invalid or revoked link (ERR-GRP-004). */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Conversation detail. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConversationSummary"];
+          };
         };
-        put?: never;
-        /** Join group via invite link (or submit join request if approval required). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    token: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Joined immediately. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupDetail"];
-                    };
-                };
-                /** @description Join request submitted, pending admin approval. */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Banned from this group. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+        /** @description Not a member (ERR-CONV-002). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Not found (ERR-CONV-001). */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
     };
-    "/groups/{id}/join-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List pending join requests. Requires admin. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Pending requests. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["JoinRequest"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/groups/{id}/join-requests/{req_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * FIX QA-D14 (post-QA-pass correction): this entry previously lived
+     * at "/conversations/{id}/membership" and included a `delete`
+     * ("leave/delete conversation for self") -- the real backend path
+     * is "/settings" (see apps/conversations/urls.py
+     * ConversationSettingsView), and there is no leave/delete-conversation
+     * endpoint on the backend at all (confirmed: not present anywhere
+     * in apps/conversations/urls.py). Nothing in the frontend actually
+     * called that `delete` either, so it's dropped rather than pointed
+     * at a route that doesn't exist -- if "leave/hide a conversation"
+     * is a wanted feature, `archived: true` via this same PATCH already
+     * covers "remove from active view" for private conversations, and
+     * leaving a *group* conversation already works via
+     * DELETE /groups/{id}/members/{user_id} (self-target).
+     */
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update membership settings (mute, archive, pin, notification
+     * level, disappearing-messages TTL).
+     * FIX QA-D25 (post-QA-pass correction): disappearing_ttl_seconds
+     * previously lived on a separate "/conversations/{id}/disappearing"
+     * entry that has no backend equivalent -- the real backend
+     * (ConversationSettingsView.patch) accepts it as one more field on
+     * this same endpoint, alongside mute/archive/pin/notification_level.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Approve or deny a join request. Requires admin. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    req_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        action: "approve" | "deny";
-                    };
-                };
-            };
-            responses: {
-                /** @description Processed. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": components["schemas"]["UpdateMembershipRequest"];
         };
-        trace?: never;
+      };
+      responses: {
+        /** @description Updated. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConversationSummary"];
+          };
+        };
+      };
     };
-    "/groups/{id}/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update group settings. Requires admin. */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["GroupSettings"];
-                };
-            };
-            responses: {
-                /** @description Settings updated. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["GroupSettings"];
-                    };
-                };
-            };
-        };
-        trace?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/clear": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/media/upload-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    /** Clear local chat history for self (does not affect other members). */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        /** Get a presigned upload URL for media. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UploadUrlRequest"];
-                };
-            };
-            responses: {
-                /** @description Presigned URL issued. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadUrlResponse"];
-                    };
-                };
-                /** @description Invalid MIME type (ERR-MEDIA-001) or file too large (ERR-MEDIA-003). */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Storage quota exceeded (ERR-MEDIA-002). */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Cleared. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/media/{id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm upload to S3 is complete; triggers async processing pipeline. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Accepted; processing started. Client should await `media_ready` WS event or poll GET /media/{id}. */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MediaAttachment"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/media/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** Full-text search within a conversation. */
+    get: {
+      parameters: {
+        query: {
+          q: string;
+          /** @description Opaque pagination cursor from previous response's next_cursor field. */
+          cursor?: components["parameters"]["CursorParam"];
         };
-        /** Get media metadata and a refreshed CDN URL. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Media metadata. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MediaAttachment"];
-                    };
-                };
-            };
+        header?: never;
+        path: {
+          id: string;
         };
-        put?: never;
-        post?: never;
-        /** Delete media (own uploads only). */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Search results. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: {
+                message?: components["schemas"]["Message"];
+                rank?: number;
+              }[];
+              meta?: components["schemas"]["PaginatedMeta"];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+          };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List in-app notifications. */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Opaque pagination cursor from previous response's next_cursor field. */
-                    cursor?: components["parameters"]["CursorParam"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Notifications. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items?: components["schemas"]["Notification"][];
-                            meta?: components["schemas"]["PaginatedMeta"];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/pinned": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/notifications/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** List pinned messages (max 3) in conversation. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        /** Mark all notifications as read. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Pinned messages. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["Message"][];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Done. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/notifications/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Dismiss a notification. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Dismissed. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/notifications/push/subscribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    /** List media gallery for conversation. */
+    get: {
+      parameters: {
+        query?: {
+          type?: "all" | "image" | "video" | "audio" | "document";
+          /** @description Opaque pagination cursor from previous response's next_cursor field. */
+          cursor?: components["parameters"]["CursorParam"];
         };
-        get?: never;
-        put?: never;
-        /** Register a push subscription for this device. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PushSubscribeRequest"];
-                };
-            };
-            responses: {
-                /** @description Subscribed. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        header?: never;
+        path: {
+          id: string;
         };
-        /** Unsubscribe current device from push. */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Media items. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["MediaAttachment"][];
+              meta?: components["schemas"]["PaginatedMeta"];
             };
-            requestBody?: never;
-            responses: {
-                /** @description Unsubscribed. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+          };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Global search across people, groups, and messages. */
-        get: {
-            parameters: {
-                query: {
-                    q: string;
-                    type?: "all" | "people" | "groups" | "messages";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Search results. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SearchResults"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    /** List messages in a conversation (cursor-paginated, newest first). */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Return messages with lamport_clock less than this value. */
+          before_clock?: number;
+          limit?: components["parameters"]["LimitParam"];
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Message page. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["MessageList"];
+          };
+        };
+        /** @description Not a conversation member. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a message.
+     * FIX QA-D10 (post-QA-pass correction): this was previously `post`
+     * on the "/conversations/{id}/messages" entry above (with a comment
+     * admitting the URL resolution was unclear) -- the backend's real
+     * route is this dedicated "/send" sub-path (see
+     * apps/conversations/urls.py MessageSendView), separate from the
+     * GET-only listing path above it.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["SendMessageRequest"];
+        };
+      };
+      responses: {
+        /** @description Message created and queued for delivery. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Message"];
+          };
+        };
+        /** @description Sender is blocked by recipient (ERR-MSG-005), or only_admins_can_send restriction (ERR-MSG-003). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Duplicate idempotency_key (ERR-MSG-004) — returns the existing message, not an error in practice; treat as success. */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Message"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark messages as read up to a given message.
+     * FIX QA-D13 (post-QA-pass correction): this path had no type
+     * entry at all -- markRead() previously called
+     * "/conversations/{id}/read", which doesn't exist (the real
+     * backend route, apps/conversations/urls.py ReadReceiptView, is
+     * this "/messages/read" sub-path).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * Format: uuid
+             * FIX QA-D32 (post-QA-pass correction): field was
+             * "last_read_message_id" -- the real backend
+             * (ReadReceiptView.post) reads "up_to_message_id".
+             */
+            up_to_message_id: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Marked read. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": { updated: number };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages/{msg_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a single message. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Message. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Message"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Delete a message (for self or for everyone). */
+    delete: {
+      parameters: {
+        query: {
+          scope: "me" | "all";
+        };
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Deleted. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Delete-for-all window expired, or insufficient permission (ERR-MSG-002). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Edit a text message (within 15-minute window). */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["EditMessageRequest"];
+        };
+      };
+      responses: {
+        /** @description Updated message. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Message"];
+          };
+        };
+        /** @description Edit window expired (ERR-MSG-002). */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/conversations/{id}/messages/{msg_id}/reactions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add or replace your reaction on a message.
+     * FIX QA-D11 (post-QA-pass correction): this type entry previously
+     * lived at the singular "/react" path (with post+delete) while a
+     * separate, also-inaccurate "/reactions" entry existed alongside it
+     * with only a `get` (a "list reactions" endpoint that has never
+     * existed on the backend either). Consolidated into the one path
+     * the backend actually implements (apps/conversations/urls.py
+     * ReactionView, POST + DELETE, no GET).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ReactRequest"];
+        };
+      };
+      responses: {
+        /** @description Reaction applied. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              reactions?: components["schemas"]["Reaction"][];
+            };
+          };
+        };
+      };
+    };
+    /** Remove your reaction. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Reaction removed (or was already absent -- idempotent). */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              action?: "removed" | "noop";
+              emoji?: string | null;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages/{msg_id}/pin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pin a message (max 3 per conversation). */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Pinned. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Pin limit (3) reached. */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    /** Unpin a message. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Unpinned. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/messages/{msg_id}/forward": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Forward a message to up to 5 conversations. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          msg_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ForwardRequest"];
+        };
+      };
+      responses: {
+        /** @description Forwarded messages created. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              created_messages?: components["schemas"]["Message"][];
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark messages as read up to and including the given message. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["MarkReadRequest"];
+        };
+      };
+      responses: {
+        /** @description Read receipts updated; delivery_status_updated WS event broadcast to sender(s). */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create a new group. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["CreateGroupRequest"];
+        };
+      };
+      responses: {
+        /** @description Group created. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupDetail"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get group details. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Group detail. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupDetail"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Dissolve group. Owner only. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Group dissolved. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update group info and/or settings. Requires admin.
+     * FIX QA-D17 (post-QA-pass correction): this was `patch` on the
+     * "/groups/{id}" entry above -- the backend's real route is this
+     * dedicated "/update" sub-path (see apps/groups/urls.py
+     * GroupUpdateView, and its own docstring correction).
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": components["schemas"]["UpdateGroupRequest"];
+        };
+      };
+      responses: {
+        /** @description Updated. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupDetail"];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/groups/{id}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List group members. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Member list. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["GroupMember"][];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/members/add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add members. Requires admin.
+     * FIX QA-D18 (post-QA-pass correction): this was `post` on the
+     * "/groups/{id}/members" entry above (GET-only on the real
+     * backend, for listing) -- the real add-members route is this
+     * dedicated "/add" sub-path (see apps/groups/urls.py).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["AddMembersRequest"];
+        };
+      };
+      responses: {
+        /** @description Members added. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Group member limit reached (ERR-GRP-003). */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/members/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a member. Requires admin. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          user_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Removed. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/members/{user_id}/role": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change member role. Requires owner. */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          user_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ChangeRoleRequest"];
+        };
+      };
+      responses: {
+        /** @description Role changed. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/groups/{id}/members/{user_id}/ban": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ban a user from the group (prevents rejoining via invite link). Requires admin. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          user_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Banned. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/invite-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get current invite link. Requires admin. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Invite link. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["InviteLinkResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Revoke current invite link and generate a new one. Requires admin.
+     * FIX QA-D19 (post-QA-pass correction): this was `post` on a
+     * separate "/groups/{id}/invite-link/reset" entry -- the real
+     * backend route for regenerating the link is a POST to this same
+     * "/invite-link" path (see apps/groups/views.py
+     * GroupInviteLinkView.post); there is no separate "/reset" path.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description New invite link. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["InviteLinkResponse"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/join/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Preview a group before joining via invite link. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          token: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Group preview. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupPreview"];
+          };
+        };
+        /** @description Invalid or revoked link (ERR-GRP-004). */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Join group via invite link (or submit join request if approval required). */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          token: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Joined immediately. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupDetail"];
+          };
+        };
+        /** @description Join request submitted, pending admin approval. */
+        202: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Banned from this group. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/join-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List pending join requests. Requires admin. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Pending requests. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["JoinRequest"][];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{id}/join-requests/{req_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Approve or deny a join request. Requires admin. */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          req_id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            action: "approve" | "deny";
+          };
+        };
+      };
+      responses: {
+        /** @description Processed. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/groups/{id}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update group settings. Requires admin. */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": components["schemas"]["GroupSettings"];
+        };
+      };
+      responses: {
+        /** @description Settings updated. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GroupSettings"];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/media/upload-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Get a presigned upload URL for media. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["UploadUrlRequest"];
+        };
+      };
+      responses: {
+        /** @description Presigned URL issued. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["UploadUrlResponse"];
+          };
+        };
+        /** @description Invalid MIME type (ERR-MEDIA-001) or file too large (ERR-MEDIA-003). */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+        /** @description Storage quota exceeded (ERR-MEDIA-002). */
+        413: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ErrorResponse"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/media/{id}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm upload to S3 is complete; triggers async processing pipeline. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Accepted; processing started. Client should await `media_ready` WS event or poll GET /media/{id}. */
+        202: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["MediaAttachment"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/media/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get media metadata and a refreshed CDN URL. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Media metadata. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["MediaAttachment"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Delete media (own uploads only). */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Deleted. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List in-app notifications. */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Opaque pagination cursor from previous response's next_cursor field. */
+          cursor?: components["parameters"]["CursorParam"];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Notifications. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items?: components["schemas"]["Notification"][];
+              meta?: components["schemas"]["PaginatedMeta"];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/read-all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark all notifications as read. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Done. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Dismiss a notification. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Dismissed. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/push/subscribe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register a push subscription for this device. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["PushSubscribeRequest"];
+        };
+      };
+      responses: {
+        /** @description Subscribed. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    /** Unsubscribe current device from push. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Unsubscribed. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/search/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search users by name/username.
+     * FIX QA-D22 (post-QA-pass correction): this entry previously lived
+     * at "/search" with a `type` query param implying unified
+     * cross-entity search (people/groups/messages) -- the backend only
+     * implements user search (apps/accounts/search_urls.py
+     * UserSearchView, at GET /search/users, params q + limit only).
+     * Searching groups or messages from a single global search box is
+     * not implemented on the backend (see qa_report.md).
+     */
+    get: {
+      parameters: {
+        query: {
+          q: string;
+          limit?: components["parameters"]["LimitParam"];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Search results. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items: components["schemas"]["UserProfile"][];
+              meta: { count: number };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        ErrorResponse: {
-            error: {
-                /** @example ERR-AUTH-002 */
-                code: string;
-                /** @example Invalid OTP. 3 attempts remaining. */
-                message: string;
-                details?: {
-                    [key: string]: unknown;
-                } | null;
-                /** Format: uuid */
-                request_id: string;
-            };
-        };
-        ValidationErrorResponse: {
-            error: {
-                /** @example ERR-VALIDATION */
-                code?: string;
-                message?: string;
-                details?: {
-                    [key: string]: string[];
-                };
-                /** Format: uuid */
-                request_id?: string;
-            };
-        };
-        PaginatedMeta: {
-            next_cursor: string | null;
-            has_more: boolean;
-            /** @description Number of items in this page (not total). */
-            count: number;
-        };
-        RegisterRequest: {
-            /** @example +14155551234 */
-            phone_number: string;
-            /** @example Jane Doe */
-            full_name: string;
-        };
-        RegisterResponse: {
-            /**
-             * Format: uuid
-             * @description Pass this to /auth/verify-otp.
-             */
-            request_id: string;
-            /** @example 600 */
-            expires_in_seconds: number;
-            /** @example OTP sent */
-            message: string;
-        };
-        LoginRequest: {
-            phone_number: string;
-        };
-        VerifyOtpRequest: {
-            /** Format: uuid */
-            request_id: string;
-            otp: string;
-            device_info: components["schemas"]["DeviceInfo"];
-        };
-        DeviceInfo: {
-            /** @example Chrome on Windows */
-            device_name: string;
-            /** @enum {string} */
-            device_type: "web" | "android" | "ios";
-            push_token?: string | null;
-            /** @enum {string|null} */
-            push_platform?: "fcm" | "apns" | "web_push" | null;
-        };
-        /** @description refresh_token is NOT in the body. It is set as an HttpOnly, Secure, SameSite=Strict cookie named 'samvad_refresh'. */
-        AuthTokenResponse: {
-            access_token: string;
-            /** @example 900 */
-            expires_in: number;
-            /** @example Bearer */
-            token_type: string;
-            user: components["schemas"]["UserProfile"];
-        };
-        RefreshTokenResponse: {
-            access_token: string;
-            expires_in: number;
-            token_type: string;
-        };
-        DeviceSession: {
-            /** Format: uuid */
-            id: string;
-            device_name: string;
-            /** @enum {string} */
-            device_type: "web" | "android" | "ios";
-            /** Format: date-time */
-            last_seen: string | null;
-            /** Format: date-time */
-            created_at: string;
-            is_current: boolean;
-            /** @example US */
-            ip_country?: string | null;
-        };
-        UserProfile: {
-            /** Format: uuid */
-            id: string;
-            /** @description Only present when viewing own profile (`/users/me`). */
-            phone_number?: string;
-            full_name: string;
-            username?: string | null;
-            about?: string | null;
-            avatar_url?: string | null;
-            avatar_thumb_url?: string | null;
-            phone_verified: boolean;
-            /** Format: date-time */
-            date_joined: string;
-            /**
-             * Format: date-time
-             * @description Null if hidden by privacy settings or user is online.
-             */
-            last_seen?: string | null;
-            /** @description Null if hidden by privacy settings. */
-            is_online?: boolean | null;
-            /** @description Only present on /users/{id}, not /users/me. */
-            is_contact?: boolean;
-            is_blocked_by_me?: boolean;
-            /** @description Always false to prevent enumeration; block status is never disclosed to the blocked party. */
-            has_blocked_me?: boolean;
-        };
-        UpdateProfileRequest: {
-            full_name?: string;
-            username?: string | null;
-            about?: string;
-        };
-        PrivacySettings: {
-            /** @enum {string} */
-            last_seen_visibility: "everyone" | "contacts" | "nobody";
-            /** @enum {string} */
-            profile_photo_visibility: "everyone" | "contacts" | "nobody";
-            /** @enum {string} */
-            about_visibility: "everyone" | "contacts" | "nobody";
-            read_receipts_enabled: boolean;
-            typing_indicators_enabled: boolean;
-            online_status_visible: boolean;
-            /** @enum {string} */
-            groups_add_permission: "everyone" | "contacts" | "nobody";
-            /** @enum {string} */
-            message_from_strangers: "allow" | "block" | "request";
-        };
-        StorageUsage: {
-            /** Format: int64 */
-            used_bytes: number;
-            /** Format: int64 */
-            quota_bytes: number;
-            /** Format: float */
-            percentage: number;
-        };
-        Contact: {
-            /**
-             * Format: uuid
-             * @description Contact relationship ID (not the user's ID).
-             */
-            id: string;
-            user: components["schemas"]["UserProfile"];
-            nickname: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        AddContactRequest: {
-            /** Format: uuid */
-            user_id: string;
-            nickname?: string | null;
-        };
-        UpdateContactRequest: {
-            nickname?: string | null;
-        };
-        /** @description Provide exactly one of phone_number or username. */
-        DiscoverRequest: {
-            phone_number?: string;
-            username?: string;
-        };
-        DiscoverBulkRequest: {
-            phone_numbers: string[];
-        };
-        DiscoverBulkResponse: {
-            matches: {
-                phone_number?: string;
-                user?: components["schemas"]["UserProfile"];
-            }[];
-        };
-        BlockRequest: {
-            /** Format: uuid */
-            user_id: string;
-        };
-        ReportRequest: {
-            /** @enum {string} */
-            content_type: "message" | "profile" | "group";
-            /** Format: uuid */
-            content_id: string;
-            /** @enum {string} */
-            reason: "spam" | "harassment" | "hate_speech" | "nsfw" | "misinformation" | "other";
-            description?: string | null;
-            /** @default false */
-            also_block: boolean;
-        };
-        ConversationSummary: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            type: "private" | "group";
-            display_name: string;
-            avatar_url?: string | null;
-            avatar_thumb_url?: string | null;
-            last_message?: components["schemas"]["MessagePreview"];
-            unread_count: number;
-            is_muted: boolean;
-            /** Format: date-time */
-            muted_until?: string | null;
-            is_archived: boolean;
-            is_pinned: boolean;
-            /** @enum {string} */
-            notification_level?: "all" | "mentions" | "none";
-            disappearing_ttl_seconds?: number | null;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description Present only when type=private. */
-            other_user?: components["schemas"]["UserProfile"] | null;
-            group?: components["schemas"]["GroupSummary"];
-        };
-        MessagePreview: {
-            /** Format: uuid */
-            id?: string;
-            type?: string;
-            /** @description Truncated text or label like '[Photo]', '[Voice message]'. */
-            preview_text?: string;
-            /** Format: uuid */
-            sender_id?: string;
-            /** Format: date-time */
-            created_at?: string;
-            /**
-             * @description Only present if current user is the sender.
-             * @enum {string|null}
-             */
-            delivery_status?: "pending" | "sent" | "delivered" | "read" | "failed" | null;
-        };
-        GroupSummary: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            member_count?: number;
-            /** @enum {string} */
-            my_role?: "owner" | "admin" | "member";
-        };
-        ConversationList: {
-            items: components["schemas"]["ConversationSummary"][];
-            meta: components["schemas"]["PaginatedMeta"];
-        };
-        UpdateMembershipRequest: {
-            is_muted?: boolean;
-            /** @enum {string|null} */
-            mute_duration?: "8h" | "1w" | "1y" | "always" | null;
-            is_archived?: boolean;
-            is_pinned?: boolean;
-            /** @enum {string} */
-            notification_level?: "all" | "mentions" | "none";
-        };
-        SetDisappearingRequest: {
-            /**
-             * @description null=off, 86400=24h, 604800=7d, 2592000=30d, 7776000=90d
-             * @enum {integer|null}
-             */
-            ttl_seconds: null | 86400 | 604800 | 2592000 | 7776000;
-        };
-        MessageSender: {
-            /** Format: uuid */
-            id: string;
-            full_name: string;
-            avatar_thumb_url?: string | null;
-        };
-        ReplyToPreview: {
-            /** Format: uuid */
-            id?: string;
-            sender_name?: string;
-            /** @description First 80 chars, or '[Message deleted]' if original was deleted. */
-            content_preview?: string;
-            type?: string;
-        };
-        Reaction: {
-            emoji: string;
-            count: number;
-            /** @description Whether the requesting user has this reaction. */
-            user_reacted: boolean;
-        };
-        LinkPreview: {
-            title?: string | null;
-            description?: string | null;
-            image_url?: string | null;
-            url?: string;
-        };
-        LocationMeta: {
-            /** Format: double */
-            latitude: number;
-            /** Format: double */
-            longitude: number;
-            label?: string | null;
-        };
-        Message: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            conversation_id: string;
-            sender: components["schemas"]["MessageSender"];
-            /** @enum {string} */
-            type: "text" | "image" | "video" | "audio" | "voice" | "document" | "location" | "contact_card" | "sticker" | "system";
-            /** @description Null if type is media-only or message was deleted for all. */
-            content?: string | null;
-            metadata?: {
-                location?: components["schemas"]["LocationMeta"];
-                link_preview?: components["schemas"]["LinkPreview"];
-            } | null;
-            media?: components["schemas"]["MediaAttachment"];
-            reply_to?: components["schemas"]["ReplyToPreview"];
-            is_forwarded: boolean;
-            reactions?: components["schemas"]["Reaction"][];
-            /**
-             * @description Aggregate status (group) or single-recipient status (private). Present only if requester is sender.
-             * @enum {string|null}
-             */
-            delivery_status?: "pending" | "sent" | "delivered" | "read" | "failed" | null;
-            is_edited: boolean;
-            /** Format: date-time */
-            edited_at?: string | null;
-            is_deleted: boolean;
-            /** Format: date-time */
-            expires_at?: string | null;
-            /** Format: int64 */
-            lamport_clock: number;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            client_timestamp: string;
-        };
-        MessageList: {
-            /** @description Ordered by lamport_clock descending; client should reverse for chronological display. */
-            items: components["schemas"]["Message"][];
-            meta: components["schemas"]["PaginatedMeta"];
-        };
-        /**
-         * @example {
-         *       "type": "text",
-         *       "content": "Hey, are we still on for tomorrow?",
-         *       "idempotency_key": "550e8400-e29b-41d4-a716-446655440000",
-         *       "client_timestamp": "2026-06-30T10:15:00Z",
-         *       "reply_to_id": null,
-         *       "media_id": null
-         *     }
-         */
-        SendMessageRequest: {
-            /** @enum {string} */
-            type: "text" | "image" | "video" | "audio" | "voice" | "document" | "location" | "contact_card" | "sticker";
-            /** @description Required for type=text. Optional caption for media types. */
-            content?: string | null;
-            /**
-             * Format: uuid
-             * @description Client-generated UUID v4. Server deduplicates on (conversation_id, idempotency_key).
-             */
-            idempotency_key: string;
-            /** Format: date-time */
-            client_timestamp: string;
-            /** Format: uuid */
-            reply_to_id?: string | null;
-            /**
-             * Format: uuid
-             * @description Required for media types; obtained from POST /media/upload-url + /media/{id}/confirm flow.
-             */
-            media_id?: string | null;
-            location?: components["schemas"]["LocationMeta"];
-        };
-        EditMessageRequest: {
-            content: string;
-        };
-        DeleteMessageRequest: {
-            /** @enum {string} */
-            scope: "me" | "all";
-        };
-        ReactRequest: {
-            emoji: string;
-        };
-        ForwardRequest: {
-            target_conversation_ids: string[];
-        };
-        MarkReadRequest: {
-            /** Format: uuid */
-            last_read_message_id: string;
-        };
-        GroupMember: {
-            user: components["schemas"]["UserProfile"];
-            /** @enum {string} */
-            role: "owner" | "admin" | "member";
-            /** Format: date-time */
-            joined_at: string;
-        };
-        GroupSettings: {
-            only_admins_can_send?: boolean;
-            only_admins_can_edit_info?: boolean;
-            disappearing_messages_ttl?: number | null;
-            approval_required_to_join?: boolean;
-        };
-        GroupDetail: {
-            /** Format: uuid */
-            conversation_id: string;
-            name: string;
-            description?: string | null;
-            avatar_url?: string | null;
-            avatar_thumb_url?: string | null;
-            member_count: number;
-            /** @enum {string} */
-            my_role: "owner" | "admin" | "member";
-            settings?: components["schemas"]["GroupSettings"];
-            /** Format: uuid */
-            created_by?: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        CreateGroupRequest: {
-            name: string;
-            description?: string | null;
-            member_ids: string[];
-        };
-        UpdateGroupRequest: {
-            name?: string;
-            description?: string | null;
-        };
-        AddMembersRequest: {
-            member_ids: string[];
-        };
-        ChangeRoleRequest: {
-            /** @enum {string} */
-            role: "admin" | "member";
-        };
-        InviteLinkResponse: {
-            /** @example https://samvad.example.com/join/a1b2c3... */
-            invite_url?: string;
-            token?: string;
-            is_active?: boolean;
-        };
-        GroupPreview: {
-            name?: string;
-            avatar_thumb_url?: string | null;
-            member_count?: number;
-            requires_approval?: boolean;
-        };
-        JoinRequest: {
-            /** Format: uuid */
-            id?: string;
-            user?: components["schemas"]["UserProfile"];
-            /** Format: date-time */
-            requested_at?: string;
-        };
-        MediaAttachment: {
-            /** Format: uuid */
-            id?: string;
-            /** @description Null until processing_status = ready. */
-            cdn_url?: string | null;
-            thumb_url?: string | null;
-            file_name?: string;
-            /** Format: int64 */
-            file_size?: number;
-            mime_type?: string;
-            width?: number | null;
-            height?: number | null;
-            duration_ms?: number | null;
-            /** @description 64 normalized amplitude samples; only for voice messages. */
-            waveform?: number[] | null;
-            /** @enum {string} */
-            processing_status?: "pending" | "processing" | "ready" | "failed";
-        };
-        UploadUrlRequest: {
-            file_name: string;
-            mime_type: string;
-            /** Format: int64 */
-            file_size: number;
-            /** Format: uuid */
-            conversation_id: string;
-        };
-        UploadUrlResponse: {
-            /** Format: uuid */
-            media_id?: string;
-            /** @description Presigned S3 PUT URL, valid 15 minutes. */
-            upload_url?: string;
-            /** @description Additional fields required if using POST-based presigned upload instead of PUT. */
-            upload_fields?: {
-                [key: string]: string;
-            };
-            /** @example 900 */
-            expires_in_seconds?: number;
-        };
-        Notification: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            type?: "new_message" | "group_invite" | "mention" | "reaction" | "system";
-            /** Format: uuid */
-            reference_id?: string | null;
-            title?: string;
-            body?: string;
-            is_read?: boolean;
-            /** Format: date-time */
-            created_at?: string;
-        };
-        PushSubscribeRequest: {
-            /** @enum {string} */
-            platform: "fcm" | "apns" | "web_push";
-            token: string;
-            /** @description Required for web_push (PushSubscription.endpoint). */
-            endpoint?: string | null;
-            keys?: {
-                p256dh?: string;
-                auth?: string;
-            } | null;
-        };
-        SearchResults: {
-            people?: components["schemas"]["UserProfile"][];
-            groups?: components["schemas"]["GroupSummary"][];
-            messages?: {
-                message?: components["schemas"]["Message"];
-                /** Format: uuid */
-                conversation_id?: string;
-                rank?: number;
-            }[];
-        };
+  schemas: {
+    ErrorResponse: {
+      error: {
+        /** @example ERR-AUTH-002 */
+        code: string;
+        /** @example Invalid OTP. 3 attempts remaining. */
+        message: string;
+        details?: {
+          [key: string]: unknown;
+        } | null;
+        /** Format: uuid */
+        request_id: string;
+      };
     };
-    responses: never;
-    parameters: {
-        /** @description Opaque pagination cursor from previous response's next_cursor field. */
-        CursorParam: string | null;
-        LimitParam: number;
+    ValidationErrorResponse: {
+      error: {
+        /** @example ERR-VALIDATION */
+        code?: string;
+        message?: string;
+        details?: {
+          [key: string]: string[];
+        };
+        /** Format: uuid */
+        request_id?: string;
+      };
     };
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    PaginatedMeta: {
+      next_cursor: string | null;
+      has_more: boolean;
+      /** @description Number of items in this page (not total). */
+      count: number;
+    };
+    RegisterRequest: {
+      /** @example +14155551234 */
+      phone_number: string;
+      /** @example Jane Doe */
+      full_name: string;
+    };
+    RegisterResponse: {
+      /**
+       * Format: uuid
+       * @description Pass this to /auth/verify-otp.
+       */
+      request_id: string;
+      /** @example 600 */
+      expires_in_seconds: number;
+      /** @example OTP sent */
+      message: string;
+    };
+    LoginRequest: {
+      phone_number: string;
+    };
+    VerifyOtpRequest: {
+      /** Format: uuid */
+      request_id: string;
+      otp: string;
+      device_info: components["schemas"]["DeviceInfo"];
+    };
+    /**
+     * FIX QA-D34 (post-QA-pass correction, critical): `stable_token`
+     * was missing from this schema entirely, despite being a required
+     * field on the backend's DeviceInfoSerializer (see
+     * apps/authentication/serializers.py) -- confirmed live, in a real
+     * browser: every verify-otp call from the actual UI failed with
+     * 400 because this field was never sent. See
+     * src/lib/device.ts::getOrCreateStableDeviceToken() for where it's
+     * now generated and persisted.
+     */
+    DeviceInfo: {
+      /** Format: uuid */
+      stable_token: string;
+      /** @example Chrome on Windows */
+      device_name: string;
+      /** @enum {string} */
+      device_type: "web" | "android" | "ios";
+      push_token?: string | null;
+      /** @enum {string|null} */
+      push_platform?: "fcm" | "apns" | "web_push" | null;
+    };
+    /** @description refresh_token is NOT in the body. It is set as an HttpOnly, Secure, SameSite=Strict cookie named 'samvad_refresh'. */
+    AuthTokenResponse: {
+      access_token: string;
+      /** @example 900 */
+      expires_in: number;
+      /** @example Bearer */
+      token_type: string;
+      user: components["schemas"]["UserProfile"];
+    };
+    RefreshTokenResponse: {
+      access_token: string;
+      expires_in: number;
+      token_type: string;
+    };
+    DeviceSession: {
+      /** Format: uuid */
+      id: string;
+      device_name: string;
+      /** @enum {string} */
+      device_type: "web" | "android" | "ios";
+      /** Format: date-time */
+      last_seen: string | null;
+      /** Format: date-time */
+      created_at: string;
+      is_current: boolean;
+      /** @example US */
+      ip_country?: string | null;
+    };
+    UserProfile: {
+      /** Format: uuid */
+      id: string;
+      /** @description Only present when viewing own profile (`/users/me`). */
+      phone_number?: string;
+      full_name: string;
+      username?: string | null;
+      about?: string | null;
+      avatar_url?: string | null;
+      avatar_thumb_url?: string | null;
+      phone_verified: boolean;
+      /** Format: date-time */
+      date_joined: string;
+      /**
+       * Format: date-time
+       * @description Null if hidden by privacy settings or user is online.
+       */
+      last_seen?: string | null;
+      /** @description Null if hidden by privacy settings. */
+      is_online?: boolean | null;
+      /** @description Only present on /users/{id}, not /users/me. */
+      is_contact?: boolean;
+      is_blocked_by_me?: boolean;
+      /** @description Always false to prevent enumeration; block status is never disclosed to the blocked party. */
+      has_blocked_me?: boolean;
+    };
+    UpdateProfileRequest: {
+      full_name?: string;
+      username?: string | null;
+      about?: string;
+    };
+    PrivacySettings: {
+      /** @enum {string} */
+      last_seen_visibility: "everyone" | "contacts" | "nobody";
+      /** @enum {string} */
+      profile_photo_visibility: "everyone" | "contacts" | "nobody";
+      /** @enum {string} */
+      about_visibility: "everyone" | "contacts" | "nobody";
+      read_receipts_enabled: boolean;
+      typing_indicators_enabled: boolean;
+      online_status_visible: boolean;
+      /** @enum {string} */
+      groups_add_permission: "everyone" | "contacts" | "nobody";
+      /** @enum {string} */
+      message_from_strangers: "allow" | "block" | "request";
+    };
+    StorageUsage: {
+      /** Format: int64 */
+      used_bytes: number;
+      /** Format: int64 */
+      quota_bytes: number;
+      /** Format: float */
+      percentage: number;
+    };
+    Contact: {
+      /**
+       * Format: uuid
+       * @description Contact relationship ID (not the user's ID).
+       */
+      id: string;
+      user: components["schemas"]["UserProfile"];
+      nickname: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    AddContactRequest: {
+      /** Format: uuid */
+      user_id: string;
+      nickname?: string | null;
+    };
+    UpdateContactRequest: {
+      nickname?: string | null;
+    };
+    /** @description Provide exactly one of phone_number or username. */
+    DiscoverRequest: {
+      phone_number?: string;
+      username?: string;
+    };
+    /**
+     * FIX QA-D23 (post-QA-pass correction): field was "phone_numbers";
+     * the backend (apps/contacts/views.py BulkDiscoverView.post) reads
+     * "hashed_phone_numbers" -- this endpoint is specifically designed
+     * around client-side-hashed phone numbers (privacy-by-design contact
+     * discovery), not raw phone numbers, so this wasn't just a naming
+     * mismatch, it described the wrong privacy model entirely.
+     */
+    DiscoverBulkRequest: {
+      hashed_phone_numbers: string[];
+    };
+    /**
+     * FIX QA-D23 (post-QA-pass correction): shape was
+     * `{phone_number, user: UserProfile}[]` -- the backend returns only
+     * `{user_id, full_name}[]` by design (it deliberately never echoes
+     * back the phone number that was matched, or a full profile, for
+     * the same contact-discovery privacy reasons noted above).
+     */
+    DiscoverBulkResponse: {
+      matches: {
+        user_id: string;
+        full_name: string;
+      }[];
+      count: number;
+    };
+    BlockRequest: {
+      /** Format: uuid */
+      user_id: string;
+    };
+    ReportRequest: {
+      content_type: "message" | "profile" | "group";
+      /** Format: uuid */
+      content_id: string;
+      /** @enum {string} */
+      reason:
+        | "spam"
+        | "harassment"
+        | "hate_speech"
+        | "nsfw"
+        | "misinformation"
+        | "other";
+      description?: string | null;
+      /**
+       * FIX QA-D8: made optional -- ReportView never actually reads
+       * this field server-side (blocking, if wanted, is a separate
+       * client-side call to POST /contacts/block; see
+       * reportContent() in src/lib/api/contacts.ts).
+       */
+      also_block?: boolean;
+    };
+    ConversationSummary: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      type: "private" | "group";
+      display_name: string;
+      avatar_url?: string | null;
+      avatar_thumb_url?: string | null;
+      last_message?: components["schemas"]["MessagePreview"];
+      unread_count: number;
+      is_muted: boolean;
+      /** Format: date-time */
+      muted_until?: string | null;
+      is_archived: boolean;
+      is_pinned: boolean;
+      /** @enum {string} */
+      notification_level?: "all" | "mentions" | "none";
+      disappearing_ttl_seconds?: number | null;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Present only when type=private. */
+      other_user?: components["schemas"]["UserProfile"] | null;
+      group?: components["schemas"]["GroupSummary"];
+    };
+    MessagePreview: {
+      /** Format: uuid */
+      id?: string;
+      type?: string;
+      /** @description Truncated text or label like '[Photo]', '[Voice message]'. */
+      preview_text?: string;
+      /** Format: uuid */
+      sender_id?: string;
+      /** Format: date-time */
+      created_at?: string;
+      /**
+       * @description Only present if current user is the sender.
+       * @enum {string|null}
+       */
+      delivery_status?:
+        "pending" | "sent" | "delivered" | "read" | "failed" | null;
+    };
+    GroupSummary: {
+      /** Format: uuid */
+      id?: string;
+      name?: string;
+      member_count?: number;
+      /** @enum {string} */
+      my_role?: "owner" | "admin" | "member";
+    };
+    ConversationList: {
+      items: components["schemas"]["ConversationSummary"][];
+      meta: components["schemas"]["PaginatedMeta"];
+    };
+    /**
+     * FIX QA-D31 (post-QA-pass correction): field names here didn't
+     * match what ConversationSettingsView.patch actually reads
+     * (muted_all/muted_until_hours/archived/pinned, not
+     * is_muted/mute_duration/is_archived/is_pinned) -- confirmed by
+     * reading the view directly. ChatView.tsx's mute/archive/pin
+     * buttons were calling updateMembership() with the old names, so
+     * every one of those actions returned 200 OK but silently changed
+     * nothing server-side. See updateMembership() in
+     * src/lib/api/conversations.ts, which now translates the nicer
+     * UI-facing shape into this wire shape, so call sites didn't need
+     * to change.
+     */
+    UpdateMembershipRequest: {
+      muted_all?: boolean;
+      /** @description Hours from now to mute until; 0 or omitted leaves muted_until unchanged. */
+      muted_until_hours?: number;
+      archived?: boolean;
+      pinned?: boolean;
+      /** @enum {string} */
+      notification_level?: "all" | "mentions" | "none";
+      disappearing_ttl_seconds?: number | null;
+    };
+    SetDisappearingRequest: {
+      /**
+       * @description null=off, 86400=24h, 604800=7d, 2592000=30d, 7776000=90d
+       * @enum {integer|null}
+       */
+      ttl_seconds: null | 86400 | 604800 | 2592000 | 7776000;
+    };
+    MessageSender: {
+      /** Format: uuid */
+      id: string;
+      full_name: string;
+      avatar_thumb_url?: string | null;
+    };
+    ReplyToPreview: {
+      /** Format: uuid */
+      id?: string;
+      sender_name?: string;
+      /** @description First 80 chars, or '[Message deleted]' if original was deleted. */
+      content_preview?: string;
+      type?: string;
+    };
+    Reaction: {
+      emoji: string;
+      count: number;
+      /** @description Whether the requesting user has this reaction. */
+      user_reacted: boolean;
+    };
+    LinkPreview: {
+      title?: string | null;
+      description?: string | null;
+      image_url?: string | null;
+      url?: string;
+    };
+    LocationMeta: {
+      /** Format: double */
+      latitude: number;
+      /** Format: double */
+      longitude: number;
+      label?: string | null;
+    };
+    Message: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      conversation_id: string;
+      /** Format: uuid */
+      sender_id: string;
+      sender: components["schemas"]["MessageSender"];
+      /** @enum {string} */
+      type:
+        | "text"
+        | "image"
+        | "video"
+        | "audio"
+        | "voice"
+        | "document"
+        | "location"
+        | "contact_card"
+        | "sticker"
+        | "system";
+      /** @description Null if type is media-only or message was deleted for all. */
+      content?: string | null;
+      metadata?: {
+        location?: components["schemas"]["LocationMeta"];
+        link_preview?: components["schemas"]["LinkPreview"];
+      } | null;
+      /** @description All attachments on this message (usually 0 or 1). */
+      attachments?: components["schemas"]["MediaAttachment"][];
+      /**
+       * FIX QA-D30 (post-QA-pass correction): this whole schema
+       * previously described a response shape
+       * (sender_id-as-bare-string, no `sender`, `reactions` as a
+       * dict, no `client_timestamp`) that didn't match what
+       * apps/conversations/serializers.py serialize_message()
+       * actually returns -- confirmed by tracing MessageBubble.tsx's
+       * field access (message.sender.full_name, message.media,
+       * message.reactions.map(...)) against the real response and
+       * finding none of it existed. Fixed on the backend (added the
+       * missing fields to serialize_message) rather than rewriting
+       * every message-rendering component, since the backend
+       * already has all the data available via existing
+       * select_related() calls.
+       * `media` is the first attachment, for convenience (multiple
+       * attachments per message are supported by the data model but
+       * not yet rendered specially by the UI).
+       */
+      media?: components["schemas"]["MediaAttachment"] | null;
+      reply_to?: components["schemas"]["ReplyToPreview"] | null;
+      is_forwarded: boolean;
+      reactions?: components["schemas"]["Reaction"][];
+      /**
+       * @description Aggregate status (group) or single-recipient status (private). Present only if requester is sender.
+       * @enum {string|null}
+       */
+      delivery_status?:
+        "pending" | "sent" | "delivered" | "read" | "failed" | null;
+      is_edited: boolean;
+      /** Format: date-time */
+      edited_at?: string | null;
+      is_deleted: boolean;
+      /** Format: date-time */
+      expires_at?: string | null;
+      /** Format: int64 */
+      lamport_clock: number;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      client_timestamp: string;
+    };
+    MessageList: {
+      /** @description Ordered by lamport_clock descending; client should reverse for chronological display. */
+      items: components["schemas"]["Message"][];
+      meta: components["schemas"]["PaginatedMeta"];
+    };
+    /**
+     * @example {
+     *       "type": "text",
+     *       "content": "Hey, are we still on for tomorrow?",
+     *       "idempotency_key": "550e8400-e29b-41d4-a716-446655440000",
+     *       "client_timestamp": "2026-06-30T10:15:00Z",
+     *       "reply_to_id": null,
+     *       "media_id": null
+     *     }
+     */
+    SendMessageRequest: {
+      /** @enum {string} */
+      type:
+        | "text"
+        | "image"
+        | "video"
+        | "audio"
+        | "voice"
+        | "document"
+        | "location"
+        | "contact_card"
+        | "sticker";
+      /** @description Required for type=text. Optional caption for media types. */
+      content?: string | null;
+      /**
+       * Format: uuid
+       * @description Client-generated UUID v4. Server deduplicates on (conversation_id, idempotency_key).
+       */
+      idempotency_key: string;
+      /** Format: date-time */
+      client_timestamp: string;
+      /** Format: uuid */
+      reply_to_id?: string | null;
+      /**
+       * FIX QA-D29 (post-QA-pass correction): was "media_id" (singular,
+       * string) -- the real backend (MessageSendView /
+       * send_message()) reads "media_ids" (plural, a list), supporting
+       * more than one attachment per message.
+       */
+      media_ids?: string[];
+      location?: components["schemas"]["LocationMeta"];
+    };
+    EditMessageRequest: {
+      content: string;
+    };
+    DeleteMessageRequest: {
+      /** @enum {string} */
+      scope: "me" | "all";
+    };
+    ReactRequest: {
+      emoji: string;
+    };
+    ForwardRequest: {
+      target_conversation_ids: string[];
+    };
+    MarkReadRequest: {
+      /** Format: uuid */
+      last_read_message_id: string;
+    };
+    GroupMember: {
+      user: components["schemas"]["UserProfile"];
+      /** @enum {string} */
+      role: "owner" | "admin" | "member";
+      /** Format: date-time */
+      joined_at: string;
+    };
+    GroupSettings: {
+      only_admins_can_send?: boolean;
+      only_admins_can_edit_info?: boolean;
+      disappearing_messages_ttl?: number | null;
+      approval_required_to_join?: boolean;
+    };
+    GroupDetail: {
+      /** Format: uuid */
+      conversation_id: string;
+      name: string;
+      description?: string | null;
+      avatar_url?: string | null;
+      avatar_thumb_url?: string | null;
+      member_count: number;
+      /** @enum {string} */
+      my_role: "owner" | "admin" | "member";
+      settings?: components["schemas"]["GroupSettings"];
+      /** Format: uuid */
+      created_by?: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    CreateGroupRequest: {
+      name: string;
+      description?: string | null;
+      member_ids: string[];
+    };
+    /**
+     * FIX QA-D17/D20/D24 (post-QA-pass correction): only had name/description;
+     * the real backend endpoint (GroupUpdateView) also accepts these
+     * settings and avatar fields in the same PATCH.
+     */
+    UpdateGroupRequest: {
+      name?: string;
+      description?: string | null;
+      avatar_media_id?: string | null;
+      only_admins_can_send?: boolean;
+      only_admins_can_edit_info?: boolean;
+      approval_required_to_join?: boolean;
+    };
+    AddMembersRequest: {
+      member_ids: string[];
+    };
+    ChangeRoleRequest: {
+      /** @enum {string} */
+      role: "admin" | "member";
+    };
+    InviteLinkResponse: {
+      /** @example https://samvad.example.com/join/a1b2c3... */
+      invite_url?: string;
+      token?: string;
+      is_active?: boolean;
+    };
+    GroupPreview: {
+      name?: string;
+      avatar_thumb_url?: string | null;
+      member_count?: number;
+      requires_approval?: boolean;
+    };
+    JoinRequest: {
+      /** Format: uuid */
+      id?: string;
+      user?: components["schemas"]["UserProfile"];
+      /** Format: date-time */
+      requested_at?: string;
+    };
+    MediaAttachment: {
+      /** Format: uuid */
+      id?: string;
+      /** @description Null until processing_status = ready. */
+      cdn_url?: string | null;
+      thumb_url?: string | null;
+      file_name?: string;
+      /** Format: int64 */
+      file_size?: number;
+      mime_type?: string;
+      width?: number | null;
+      height?: number | null;
+      duration_ms?: number | null;
+      /** @description 64 normalized amplitude samples; only for voice messages. */
+      waveform?: number[] | null;
+      /** @enum {string} */
+      processing_status?: "pending" | "processing" | "ready" | "failed";
+    };
+    UploadUrlRequest: {
+      file_name: string;
+      mime_type: string;
+      /** Format: int64 */
+      file_size: number;
+      /** Format: uuid */
+      conversation_id: string;
+    };
+    UploadUrlResponse: {
+      /** Format: uuid */
+      media_id?: string;
+      /** @description Presigned S3 PUT URL, valid 15 minutes. */
+      upload_url?: string;
+      /** @description Additional fields required if using POST-based presigned upload instead of PUT. */
+      upload_fields?: {
+        [key: string]: string;
+      };
+      /** @example 900 */
+      expires_in_seconds?: number;
+    };
+    Notification: {
+      /** Format: uuid */
+      id?: string;
+      /** @enum {string} */
+      type?: "new_message" | "group_invite" | "mention" | "reaction" | "system";
+      /** Format: uuid */
+      reference_id?: string | null;
+      title?: string;
+      body?: string;
+      is_read?: boolean;
+      /** Format: date-time */
+      created_at?: string;
+    };
+    PushSubscribeRequest: {
+      /** @enum {string} */
+      platform: "fcm" | "apns" | "web_push";
+      token: string;
+      /** @description Required for web_push (PushSubscription.endpoint). */
+      endpoint?: string | null;
+      keys?: {
+        p256dh?: string;
+        auth?: string;
+      } | null;
+    };
+    SearchResults: {
+      people?: components["schemas"]["UserProfile"][];
+      groups?: components["schemas"]["GroupSummary"][];
+      messages?: {
+        message?: components["schemas"]["Message"];
+        /** Format: uuid */
+        conversation_id?: string;
+        rank?: number;
+      }[];
+    };
+  };
+  responses: never;
+  parameters: {
+    /** @description Opaque pagination cursor from previous response's next_cursor field. */
+    CursorParam: string | null;
+    LimitParam: number;
+  };
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

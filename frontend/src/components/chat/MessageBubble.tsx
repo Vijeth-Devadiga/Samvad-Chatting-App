@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { MoreVertical, Reply, Pencil, Trash2, Forward, Pin, Smile } from "lucide-react";
+import {
+  MoreVertical,
+  Reply,
+  Pencil,
+  Trash2,
+  Forward,
+  Pin,
+  Smile,
+} from "lucide-react";
 import type { components } from "@/types/api.gen";
 import { Avatar } from "@/components/ui/Avatar";
 import { DeliveryTick } from "@/components/ui/DeliveryTick";
@@ -76,7 +84,9 @@ export function MessageBubble({
 
   if (message.is_deleted) {
     return (
-      <div className={cn("flex gap-2 px-4 py-0.5", isOwn && "flex-row-reverse")}>
+      <div
+        className={cn("flex gap-2 px-4 py-0.5", isOwn && "flex-row-reverse")}
+      >
         {!isOwn && showSenderInfo && (
           <Avatar
             src={message.sender.avatar_thumb_url}
@@ -90,7 +100,9 @@ export function MessageBubble({
         <div
           className={cn(
             "max-w-[70%] rounded-bubble px-3 py-2 text-sm italic text-text-secondary",
-            isOwn ? "rounded-tr-none bg-bubble-sent" : "rounded-tl-none bg-bubble-received",
+            isOwn
+              ? "rounded-tr-none bg-bubble-sent"
+              : "rounded-tl-none bg-bubble-received",
           )}
         >
           🚫 This message was deleted
@@ -100,9 +112,15 @@ export function MessageBubble({
   }
 
   return (
-    <div className={cn("group flex gap-2 px-4 py-0.5", isOwn && "flex-row-reverse")}>
-      {!isOwn && isGroup && (
-        showSenderInfo ? (
+    <div
+      className={cn(
+        "group flex gap-2 px-4 py-0.5",
+        isOwn && "flex-row-reverse",
+      )}
+    >
+      {!isOwn &&
+        isGroup &&
+        (showSenderInfo ? (
           <Avatar
             src={message.sender.avatar_thumb_url}
             name={message.sender.full_name}
@@ -112,10 +130,14 @@ export function MessageBubble({
           />
         ) : (
           <div className="w-6 shrink-0" />
-        )
-      )}
+        ))}
 
-      <div className={cn("flex max-w-[70%] flex-col gap-0.5", isOwn && "items-end")}>
+      <div
+        className={cn(
+          "flex max-w-[70%] flex-col gap-0.5",
+          isOwn && "items-end",
+        )}
+      >
         {!isOwn && isGroup && showSenderInfo && (
           <span className="ml-1 text-xs font-semibold text-accent">
             {message.sender.full_name}
@@ -137,7 +159,9 @@ export function MessageBubble({
         <div
           className={cn(
             "relative rounded-bubble px-3 py-2 shadow-sm",
-            isOwn ? "rounded-tr-none bg-bubble-sent" : "rounded-tl-none bg-bubble-received",
+            isOwn
+              ? "rounded-tr-none bg-bubble-sent"
+              : "rounded-tl-none bg-bubble-received",
           )}
         >
           {message.content && message.type === "text" && (
@@ -241,7 +265,10 @@ export function MessageBubble({
 }
 
 function MediaPreview({ media }: { media: MediaAttachment }) {
-  if (media.processing_status === "processing" || media.processing_status === "pending") {
+  if (
+    media.processing_status === "processing" ||
+    media.processing_status === "pending"
+  ) {
     return (
       <div className="flex h-32 w-48 items-center justify-center rounded bg-black/10 text-xs text-text-secondary">
         Processing…

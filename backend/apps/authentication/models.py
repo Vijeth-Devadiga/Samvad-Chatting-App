@@ -106,6 +106,14 @@ class RefreshToken(models.Model):
     )
     ip_address = models.GenericIPAddressField(null=True, blank=True)
 
+    # FIX MED-10 (post-audit correction): rotate_refresh_token() previously
+    # blacklisted the *refresh* token's own jti when rotating, under the
+    # mistaken assumption that was the paired access token's jti — the two
+    # are independently random UUIDs, so the real access token issued
+    # alongside this refresh token was never actually revoked on rotation.
+    # Storing it here lets rotation blacklist the correct jti.
+    paired_access_jti = models.UUIDField(null=True, blank=True)
+
     class Meta:
         db_table = "authentication_refreshtoken"
         indexes = [

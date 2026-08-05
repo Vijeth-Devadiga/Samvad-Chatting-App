@@ -12,13 +12,13 @@ import uuid
 from pathlib import Path
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.core.exceptions import FileTooLargeError, InvalidMimeTypeError, StorageQuotaExceededError
 from apps.media.models import MediaAttachment
-from apps.media.storage import generate_presigned_upload_url, get_cdn_url
+from apps.media.storage import generate_presigned_upload_url
 
 logger = logging.getLogger("samvad.media.views")
 
@@ -157,15 +157,47 @@ class MediaDetailView(APIView):
 
 class LocalUploadView(APIView):
     """
-    POST /media/local-upload/{key} — development-only local file upload.
+    POST /media/local-upload/{key} — development-only local file upload
+    (stand-in for the real PUT-to-S3 step in the local/dev storage backend).
 
     FIX HIGH-4: The key is resolved against LOCAL_MEDIA_ROOT and validated to
     stay within that directory, preventing path traversal attacks.
+
+    FIX HIGH-6 (post-audit correction):
+      1. DRF's global DEFAULT_PARSER_CLASSES is JSONParser-only (see
+         config/settings/base.py REST_FRAMEWORK), so this view previously
+         could never actually receive a multipart file upload at all — every
+         call 415'd before reaching this code. `parser_classes` below opts
+         this view back into multipart parsing.
+      2. More importantly: the `key` was previously accepted from any
+         authenticated caller with no check that it corresponds to an upload
+         *that user* actually requested via MediaUploadUrlView. That let any
+         authenticated user write to an arbitrary key under LOCAL_MEDIA_ROOT
+         (including another user's `uploads/{user_id}/...` prefix) with none
+         of the mime-type/size/quota checks MediaUploadUrlView enforces,
+         since those checks only ran when the key was originally issued, not
+         when the bytes were actually written. We now require `key` to match
+         a MediaAttachment this user owns and hasn't already uploaded to,
+         and re-validate the actual byte count against both the size
+         declared at issuance time and the global hard cap.
     """
+    parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request, key):
         if settings.MEDIA_STORAGE_BACKEND != "local":
             return Response({"error": {"code": "ERR-SRV-001", "message": "Local upload not available.", "details": {}, "request_id": request.request_id}}, status=403)
+
+        # FIX HIGH-6: the key must belong to a pending upload this user
+        # actually issued via MediaUploadUrlView — never an arbitrary,
+        # attacker-chosen path.
+        try:
+            media = MediaAttachment.objects.get(
+                storage_key=key,
+                uploader=request.user,
+                processing_status=MediaAttachment.ProcessingStatus.PENDING,
+            )
+        except MediaAttachment.DoesNotExist:
+            return Response({"error": {"code": "ERR-MEDIA-001", "message": "No pending upload found for this key.", "details": {}, "request_id": request.request_id}}, status=404)
 
         # FIX HIGH-4: Resolve and validate path before writing.
         base = Path(settings.LOCAL_MEDIA_ROOT).resolve()
@@ -180,6 +212,16 @@ class LocalUploadView(APIView):
         file_obj = request.FILES.get("file")
         if not file_obj:
             return Response({"error": {"code": "ERR-VALIDATION", "message": "No file provided.", "details": {}, "request_id": request.request_id}}, status=400)
+
+        # FIX HIGH-6: re-enforce the same limits MediaUploadUrlView checked
+        # at issuance time — a client could otherwise upload more bytes than
+        # it declared, or bytes of a different type, bypassing those checks.
+        if file_obj.size > settings.MAX_MEDIA_UPLOAD_BYTES:
+            raise FileTooLargeError(
+                detail=f"File exceeds limit of {settings.MAX_MEDIA_UPLOAD_BYTES // 1024 // 1024} MB."
+            )
+        if file_obj.size > media.file_size:
+            return Response({"error": {"code": "ERR-VALIDATION", "message": "Uploaded file exceeds the size declared at upload-url request time.", "details": {}, "request_id": request.request_id}}, status=400)
 
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as fh:

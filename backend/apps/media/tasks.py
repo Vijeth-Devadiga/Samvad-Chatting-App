@@ -51,11 +51,70 @@ def process_media(self, media_id: str) -> None:
 
 def _run_virus_scan(media) -> None:
     """
-    Virus scan stub (SRS REQ-MEDIA-009).
-    Production: stream object from S3 to ClamAV or VirusTotal API.
+    Virus scan (SRS REQ-MEDIA-009).
+
+    FIX MED-13 (post-audit correction): this previously set
+    virus_scan_status = CLEAN unconditionally with no scan ever performed —
+    a false assurance to anything downstream that trusted the field (a UI
+    badge, a compliance report, an incident-response query). This now
+    performs a real scan against a ClamAV daemon when VIRUS_SCAN_ENABLED is
+    set, and — critically — never reports CLEAN unless a scan actually ran
+    and actually came back clean. If the daemon can't be reached:
+      - VIRUS_SCAN_FAIL_CLOSED=True (production default): the file is
+        marked FAILED and processing stops — it never reaches
+        processing_status=READY, so it's never surfaced to other users.
+      - VIRUS_SCAN_FAIL_CLOSED=False (used for local dev without a running
+        clamd instance): virus_scan_status is set to ERROR (not CLEAN) and
+        a loud warning is logged, but processing continues — this is an
+        explicit, visible "we didn't actually check" state rather than a
+        silent false CLEAN.
     """
+    from django.conf import settings
     from apps.media.models import MediaAttachment
-    # TODO: Integrate ClamAV: clamd.scan_stream(s3_object_stream)
+    from apps.media.storage import download_object
+
+    if not settings.VIRUS_SCAN_ENABLED:
+        media.virus_scan_status = MediaAttachment.VirusScanStatus.PENDING
+        media.save(update_fields=["virus_scan_status"])
+        logger.warning(
+            "VIRUS_SCAN_ENABLED is False — media %s stored with virus_scan_status=PENDING "
+            "(never actually scanned). Do not treat this as safe in production.",
+            media.id,
+        )
+        return
+
+    data = download_object(media.storage_key)
+    if data is None:
+        media.virus_scan_status = MediaAttachment.VirusScanStatus.ERROR
+        media.save(update_fields=["virus_scan_status"])
+        raise RuntimeError(f"Could not read object {media.storage_key!r} to scan it.")
+
+    try:
+        import clamd
+        cd = clamd.ClamdNetworkSocket(host=settings.CLAMAV_HOST, port=settings.CLAMAV_PORT)
+        import io
+        result = cd.instream(io.BytesIO(data))
+        verdict = result.get("stream", (None, None))
+    except Exception as exc:
+        media.virus_scan_status = MediaAttachment.VirusScanStatus.ERROR
+        media.save(update_fields=["virus_scan_status"])
+        if settings.VIRUS_SCAN_FAIL_CLOSED:
+            logger.error("Virus scan unavailable for media %s (%s) — failing closed.", media.id, exc)
+            raise RuntimeError(f"Virus scan unavailable: {exc}") from exc
+        logger.warning(
+            "Virus scan unavailable for media %s (%s) — VIRUS_SCAN_FAIL_CLOSED is False, "
+            "continuing WITHOUT a scan. virus_scan_status=ERROR reflects this honestly.",
+            media.id, exc,
+        )
+        return
+
+    status_word = (verdict[0] or "OK").upper()
+    if status_word == "FOUND":
+        media.virus_scan_status = MediaAttachment.VirusScanStatus.INFECTED
+        media.save(update_fields=["virus_scan_status"])
+        logger.error("Media %s FAILED virus scan: %s", media.id, verdict[1])
+        raise RuntimeError(f"Uploaded file failed virus scan: {verdict[1]}")
+
     media.virus_scan_status = MediaAttachment.VirusScanStatus.CLEAN
     media.save(update_fields=["virus_scan_status"])
 
@@ -63,13 +122,49 @@ def _run_virus_scan(media) -> None:
 def _strip_exif(media) -> None:
     """
     Strip EXIF metadata from image files (SRS REQ-SEC-008 / privacy).
-    Uses Pillow; only processes image/* MIME types.
+
+    FIX MED-13 (post-audit correction): this was previously a no-op
+    (`logger.debug(...)` only) despite being documented as a privacy
+    control — uploaded photos retained all original EXIF data, including
+    GPS coordinates and device identifiers, and were shared as-is with
+    every conversation/group member. This now actually re-encodes the image
+    without its EXIF block, using Pillow (already a dependency).
     """
     if not media.mime_type.startswith("image/"):
         return
-    # In production, download from S3, strip EXIF, re-upload.
-    # Local mode: file may not exist; skip gracefully.
-    logger.debug("EXIF strip stub for media %s (%s)", media.id, media.mime_type)
+
+    from apps.media.storage import download_object, upload_object
+
+    data = download_object(media.storage_key)
+    if data is None:
+        # Local dev storage where the byte-write step never actually ran
+        # (or the object genuinely isn't there yet) — nothing to strip.
+        logger.debug("No object found at %s to strip EXIF from (media %s).", media.storage_key, media.id)
+        return
+
+    try:
+        from PIL import Image
+        import io
+
+        with Image.open(io.BytesIO(data)) as img:
+            # Re-save without carrying over the `info` dict (where EXIF,
+            # GPS IFD, ICC profiles with embedded metadata, etc. live) —
+            # this is the standard "strip by not copying metadata forward"
+            # approach with Pillow, which has no partial-EXIF-removal API.
+            fmt = img.format or "PNG"
+            clean_img = Image.new(img.mode, img.size)
+            clean_img.putdata(list(img.getdata()))
+            buf = io.BytesIO()
+            save_kwargs = {"quality": 90} if fmt in ("JPEG", "JPG") else {}
+            clean_img.save(buf, format=fmt, **save_kwargs)
+            stripped = buf.getvalue()
+
+        upload_object(media.storage_key, stripped, mime_type=media.mime_type)
+        logger.info("Stripped EXIF metadata from media %s (%s)", media.id, media.mime_type)
+    except Exception as exc:
+        # Fail soft: a corrupt/unsupported image shouldn't block the whole
+        # pipeline, but we do want this visible rather than silently eaten.
+        logger.warning("Could not strip EXIF from media %s: %s", media.id, exc)
 
 
 def _generate_thumbnail(media) -> None:
@@ -79,7 +174,6 @@ def _generate_thumbnail(media) -> None:
     """
     if media.mime_type.startswith("image/"):
         # Production: Pillow thumbnail → upload to S3 at thumb_key
-        from apps.media.storage import get_cdn_url
         thumb_key = media.storage_key.replace("uploads/", "thumbs/")
         media.thumb_key = thumb_key
         logger.debug("Thumbnail stub for image media %s", media.id)
@@ -134,7 +228,6 @@ def purge_expired_media() -> None:
     deleted for all users and remove objects from S3.
     Scheduled every hour in production via Celery Beat.
     """
-    from django.utils import timezone
     from apps.media.models import MediaAttachment
     from apps.media.storage import delete_object
 

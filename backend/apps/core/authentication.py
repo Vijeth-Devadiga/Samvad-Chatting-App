@@ -215,3 +215,55 @@ class JWTAuthentication(BaseAuthentication):
 
     def authenticate_header(self, request: Request) -> str:
         return "Bearer"
+
+
+# ---------------------------------------------------------------------------
+# FIX HIGH-2 (re-opened / corrected): identity peek for middleware.
+#
+# Django middleware (RateLimitMiddleware, AuditLogMiddleware) runs *before*
+# DRF's JWTAuthentication ever executes — DRF authentication happens inside
+# APIView.initialize_request(), which is called by the view itself, i.e.
+# after every middleware's pre-get_response() code has already run. That
+# means `request.user` is never populated at the point ordinary Django
+# middleware inspects it (this project does not install
+# django.contrib.auth.middleware.AuthenticationMiddleware, and even if it
+# did, that middleware only understands session auth, not JWT).
+#
+# The previous fix assumed `request.user` would be available and silently
+# fell back to per-IP bucketing for every request, authenticated or not —
+# defeating the point of per-user rate limiting and per-user audit
+# attribution. This function does a lightweight, *signature-verified* peek
+# at the bearer token to recover the subject claim for identification
+# purposes only. It deliberately does NOT check the blacklist, per-user
+# revocation, or account-banned status — those remain DRF's job at
+# authorization time. Getting this wrong only ever picks the wrong rate-limit
+# bucket or audit-log attribution; it never grants access to anything.
+# ---------------------------------------------------------------------------
+
+def peek_authenticated_user_id(request) -> str | None:
+    """
+    Best-effort, signature-verified extraction of the JWT subject (user id)
+    from the request's Authorization header, safe to call from middleware
+    that runs before DRF authentication. Returns None on any failure
+    (missing header, malformed/expired/invalid-signature token, wrong token
+    type) rather than raising — callers should treat None as "fall back to
+    IP-based identification".
+    """
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None
+
+    token = auth_header[7:]
+    if not token:
+        return None
+
+    try:
+        payload = decode_token(token)
+    except jwt.PyJWTError:
+        return None
+
+    if payload.get("type") != "access":
+        return None
+
+    user_id = payload.get("sub")
+    return str(user_id) if user_id else None
