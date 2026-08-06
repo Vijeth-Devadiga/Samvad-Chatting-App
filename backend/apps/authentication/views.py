@@ -6,6 +6,9 @@ FIX HIGH-1: Added POST /auth/ws-ticket endpoint — clients exchange their
              passed as ?ticket= in the WebSocket URL.  The JWT never appears
              in any server log.
 FIX LOW-1:  full_name is passed explicitly into complete_registration().
+
+# TEMP DEV: RegisterDirectView added to bypass OTP during local development.
+#            Enabled only when DEV_SKIP_OTP=True in settings. Never use in production.
 """
 from __future__ import annotations
 import logging
@@ -69,6 +72,82 @@ class RegisterView(APIView):
             "expires_in_seconds": settings.OTP_EXPIRY_MINUTES * 60,
             "message":           "OTP sent to your phone number.",
         })
+
+
+# ---------------------------------------------------------------------------
+# TEMP DEV: OTP-less registration bypass
+# ---------------------------------------------------------------------------
+class RegisterDirectView(APIView):
+    """
+    TEMPORARY DEV ENDPOINT — POST /auth/register-direct
+
+    Creates a user account and issues tokens WITHOUT any OTP verification.
+    Only active when DEV_SKIP_OTP = True in settings (development only).
+    Remove or keep disabled before any production deployment.
+    """
+    authentication_classes = []
+    permission_classes     = [AllowAny]
+
+    def post(self, request):
+        # Guard: refuse in production or when flag is off.
+        if not getattr(settings, "DEV_SKIP_OTP", False):
+            return Response(
+                {"detail": "Not available in this environment."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        ser = RegisterRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        ip   = request.META.get("REMOTE_ADDR", "")
+
+        from apps.core.exceptions import PhoneAlreadyRegisteredError
+        from apps.accounts.models import User, UserProfile
+        from apps.privacy.models import PrivacySettings
+        from apps.authentication.services import get_or_create_device, issue_token_pair
+        from apps.core.utils import strip_html_chars, utcnow
+        from django.db import transaction
+        from apps.authentication.serializers import DeviceInfoSerializer
+        import uuid
+
+        phone     = data["phone_number"]
+        full_name = data["full_name"]
+
+        # Default device info for direct registration (browser).
+        device_info = {
+            "stable_token": str(uuid.uuid4()),
+            "device_name":  request.META.get("HTTP_USER_AGENT", "web")[:100],
+            "device_type":  "web",
+        }
+
+        with transaction.atomic():
+            if User.objects.filter(phone_number=phone, is_active=True).exists():
+                raise PhoneAlreadyRegisteredError()
+
+            user = User.objects.create_user(
+                phone_number=phone,
+                full_name=strip_html_chars(full_name.strip())[:100],
+                phone_verified=True,
+            )
+            UserProfile.objects.create(user=user)
+            PrivacySettings.objects.create(user=user)
+
+            device = get_or_create_device(user, device_info, ip)
+            access_token, refresh_token = issue_token_pair(user, device)
+            User.objects.filter(pk=user.pk).update(last_active=utcnow())
+
+        vis = {
+            "last_seen": True, "profile_photo": True, "about": True,
+            "online_status": True, "read_receipts": True,
+        }
+        response = Response({
+            "access_token": access_token,
+            "expires_in":   int(settings.ACCESS_TOKEN_TTL.total_seconds()),
+            "token_type":   "Bearer",
+            "user":         serialize_user_profile(user, viewer=user, visibility=vis, is_self=True),
+        }, status=status.HTTP_201_CREATED)
+        _set_refresh_cookie(response, refresh_token)
+        return response
 
 
 class LoginView(APIView):

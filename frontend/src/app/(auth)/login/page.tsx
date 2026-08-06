@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Phone, User } from "lucide-react";
-import { register, login } from "@/lib/api/auth";
+import { registerDirect, login } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import { toast } from "@/components/ui/Toast";
+import { useAuthStore } from "@/stores/authStore";
+import { socket } from "@/lib/socket";
 
 /**
  * Phone entry screen (Route `/login`).
@@ -77,7 +79,7 @@ export default function LoginPage() {
     }
   }
 
-  /** Step 2 (new users only): collect name, then register. */
+  /** Step 2 (new users only): collect name, then register directly (TEMP: no OTP). */
   async function handleNameSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -94,19 +96,21 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      // FIX #14: register with the real name supplied by the user.
-      const result = await register({
+      // TEMP DEV: register directly without OTP verification.
+      const result = await registerDirect({
         phone_number: phone.trim(),
         full_name: trimmedName,
       });
-      sessionStorage.setItem("otp_request_id", result.request_id);
-      sessionStorage.setItem("otp_phone", phone.trim());
-      sessionStorage.setItem("otp_is_new_user", "true");
-      router.push("/verify");
+
+      // Set session and connect socket, same as /verify does after OTP.
+      const { setSession } = useAuthStore.getState();
+      setSession(result.access_token, result.user);
+      socket.connect(result.access_token);
+
+      router.replace("/onboarding");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        // Race: another tab registered between our login attempt and now.
-        // Fall back to login flow.
+        // Already registered — fall back to normal login OTP flow.
         try {
           const loginResult = await login({ phone_number: phone.trim() });
           sessionStorage.setItem("otp_request_id", loginResult.request_id);

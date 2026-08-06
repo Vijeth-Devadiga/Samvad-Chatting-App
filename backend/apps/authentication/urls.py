@@ -1,15 +1,16 @@
 """Authentication URL routes."""
 from django.urls import path
 from .views import (
-    RegisterView, LoginView, VerifyOTPView, TokenRefreshView,
+    RegisterView, RegisterDirectView, LoginView, VerifyOTPView, TokenRefreshView,
     WSTicketView, LogoutView, LogoutAllView, SessionListView, SessionRevokeView,
 )
 
 app_name = "auth"
 
 urlpatterns = [
-    path("register",           RegisterView.as_view(),      name="register"),
-    path("login",              LoginView.as_view(),         name="login"),
+    path("register",           RegisterView.as_view(),       name="register"),
+    path("register-direct",    RegisterDirectView.as_view(), name="register-direct"),  # TEMP DEV
+    path("login",              LoginView.as_view(),          name="login"),
     path("verify-otp",         VerifyOTPView.as_view(),     name="verify-otp"),
     path("token/refresh",      TokenRefreshView.as_view(),  name="token-refresh"),
     path("ws-ticket",          WSTicketView.as_view(),      name="ws-ticket"),   # FIX HIGH-1

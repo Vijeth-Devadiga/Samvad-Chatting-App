@@ -1,5 +1,7 @@
 import { apiClient, unwrap } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/types/api.gen";
+import { env } from "@/lib/env";
 
 type RegisterRequest = components["schemas"]["RegisterRequest"];
 type LoginRequest = components["schemas"]["LoginRequest"];
@@ -9,6 +11,34 @@ type VerifyOtpRequest = components["schemas"]["VerifyOtpRequest"];
 export async function register(body: RegisterRequest) {
   const result = await apiClient.POST("/auth/register", { body });
   return unwrap(result);
+}
+
+/**
+ * TEMP DEV: POST /auth/register-direct — create account WITHOUT OTP.
+ * Only works when DEV_SKIP_OTP=True on the backend (development only).
+ */
+export async function registerDirect(body: RegisterRequest) {
+  const res = await fetch(`${env.apiBaseUrl}/auth/register-direct`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    const payload = json?.error ?? {
+      code: "ERR-UNKNOWN",
+      message: json?.detail ?? "Registration failed.",
+      request_id: "",
+    };
+    throw new ApiError(res.status, payload);
+  }
+  return json as {
+    access_token: string;
+    expires_in: number;
+    token_type: string;
+    user: components["schemas"]["UserProfile"];
+  };
 }
 
 /** POST /auth/login — send OTP to phone number (existing account). */

@@ -17,6 +17,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "testserver", "api"]
 
 OTP_SECRET         = "dev-otp-secret-change-before-production-!!!!"  # noqa: S105
 OTP_CONSOLE_OUTPUT = True   # Print OTPs to console instead of sending SMS
+DEV_SKIP_OTP       = True   # TEMP: allow /auth/register-direct (no OTP). Never enable in production.
 MEDIA_STORAGE_BACKEND = "local"
 
 # FIX INFO-3: Allow all origins in development only.
