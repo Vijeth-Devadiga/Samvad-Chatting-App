@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+
+# Env & Secrets
+.env
+.env.local
+.env.*.local
+
+# Testing & Cache
+coverage/
+*.tsbuildinfo
+.vercel
+
+# Misc
+.DS_Store
+*.pem
